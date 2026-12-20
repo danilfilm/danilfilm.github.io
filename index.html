@@ -241,12 +241,12 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
 .has-flow .flow-head{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.45}
 .has-flow .flow-ink .under{stroke-width:2.25}
 .has-flow .work.opening-deck .cut{transition:none}
-.has-flow .work.opening-deck .cut:not([aria-hidden=true]):not([data-slot="0"]){transform:translate3d(calc(var(--side) * var(--spread)),0,var(--depth)) rotateY(calc(var(--side) * var(--yaw)))}
+.has-flow .work.opening-deck .cut:not([aria-hidden=true]):not([data-slot="0"]){transform:translate3d(calc(var(--side) * var(--spread)),0,var(--depth)) rotateY(calc(var(--side) * var(--yaw))) scale(var(--card-scale,1))}
 .has-flow .work.opening-deck .cut:not([aria-hidden=true])[data-slot="-2"],.has-flow .work.opening-deck .cut:not([aria-hidden=true])[data-slot="2"]{transform:translate3d(calc(var(--side) * var(--outer)),0,var(--back)) rotateY(calc(var(--side) * var(--tilt)))}
 .has-flow .notes.unfolding .note{transition:none;transform:translateY(calc(var(--abs) * var(--drop))) rotate(calc(var(--side)*var(--angle) - 3.8deg))}
 .has-flow #clapSlate:not(.snap) .clapArm{transform:rotate(var(--clap,-14deg))}
 .has-flow .step:focus-within,.has-flow .credit:focus,.has-flow .services button:focus,.has-flow .stage:focus-within,.has-flow .links>div:focus-within{opacity:1!important;clip-path:none!important}
-@media(min-width:701px){.has-flow .work.opening-deck .cut[data-slot="-1"],.has-flow .work.opening-deck .cut[data-slot="1"]{scale:1.018}}
+@media(min-width:701px){.has-flow .work.opening-deck .cut[data-slot="-1"],.has-flow .work.opening-deck .cut[data-slot="1"]{--card-scale:1.018}}
 @media(max-width:700px){
  .flow-ink{stroke-width:1.12}
  .has-flow .flow-head{stroke-width:1.6}
@@ -269,7 +269,8 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
  @media(max-width:700px){.heroEnd,header,.meta,h1,.thread{left:auto;top:auto;right:auto;bottom:auto}.pencilMob{left:0}}
  nav a,.lang,.burger{margin-left:1.55vw}.snippet img{margin-right:.9vw}.round{margin-left:1vw}.note .byline{margin-top:5px}.kicker i{margin-right:1vw}
 }
-.has-flow .hub:focus-within,.has-flow .fan:focus-within{opacity:1!important;clip-path:none!important}
+.has-flow .hub:focus-within .rise,.has-flow .hub:focus-within :is(p,.outline),.has-flow .fan:focus-within{opacity:1!important;top:auto!important;transform:none!important}
+.rise{position:relative}
 .has-flow .ticker{position:relative;z-index:2;background:#000}
 @supports not (inset:0){
  .lang{margin-right:1.55vw}
@@ -1098,8 +1099,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  const stage=find('.stage'),slate=find('.slate'),board=find('#clapSlate'),fan=find('.fan'),word=find('.endmark');
  const steps=all('.step'),formats=all('.services button'),credits=all('.credit'),tools=all('.tools li'),columns=all('.links>div');
  const headings=all('.scene>h2'),hub=find('.hub');
+ const description=find('.hub p'),quote=find('.hub .outline');
+ // Keep spaces as text nodes so both languages retain their original line breaks.
+ for(const line of all('h2 .ru,h2 .en')){
+   line.replaceChildren(...line.textContent.split(/(\s+)/).map(token=>{
+     if(!token.trim())return token;
+     const span=document.createElement('span');
+     span.className='rise';span.textContent=token;
+     return span;
+   }));
+ }
  let runners=[],effects=[],raf=0,dirty=true,stopped=false;
- const touched=[...headings,stage,fan,word,slate,...steps,...credits,...columns,...formats,hub,board,...tools,...all('.ink')];
+ const touched=[...all('.rise'),description,quote,stage,fan,word,slate,...steps,...credits,...columns,...formats,hub,board,...tools,...all('.ink')];
  const saved=touched.map(el=>el.getAttribute('style'));
  board.addEventListener('animationend',e=>{if(e.animationName==='clapStrike')board.classList.remove('snap')});
  function stroke(path,from,to,phase=null){
@@ -1134,7 +1145,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  let lead;
  function plan(){
    dirty=false;
-   for(const el of [stage,fan,...headings,...steps,...credits,...formats,...columns])el.style.transform='';
+   for(const el of [stage,fan,slate,description,quote,...headings,...steps,...credits,...formats,...columns])el.style.transform='';
    for(const layer of layers)layer.textContent='';
    for(const tip of all('.pencil .flow-head,.pencilMob .flow-head'))tip.remove();
    runners=[];effects=[];
@@ -1290,34 +1301,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      el.style.opacity=.32+.68*p;
      el.style.transform=p===1?'':'translate3d(0,'+((1-p)*amount)+'px,0)';
    }
-   headings.forEach(el=>{
-     const id=chapters.indexOf(el.closest('section'));
-     const entrance=origin[id]-vh;
-     const start=entrance+vh*.29;
-     const finish=entrance+.625*vh;
-     effect(start,finish,p=>{
-       el.style.opacity=p;
-       el.style.transform=p===1?'':'translate3d(0,'+((1-p)*(small?19:32))+'px,0)';
+   function title(el,start,end){
+     const words=Array.from(el.querySelectorAll('.'+root.lang+' .rise'));
+     const delay=(end-start)*.46/Math.max(1,words.length-1);
+     words.forEach((span,i)=>{
+       effect(start+i*delay,end-(words.length-1-i)*delay,p=>{
+         span.style.opacity=p;
+         span.style.top=p===1?'':(.38*(1-p))+'em';
+       });
      });
+   }
+   function lift(el,p,distance){
+     el.style.opacity=p;
+     el.style.transform=p===1?'':'translateY('+((1-p)*distance)+'px)';
+   }
+   headings.forEach(el=>{
+     const top=docTop(el);
+     const end=top+el.offsetHeight<=vh?Math.min(0,top-.46*vh):top-.46*vh;
+     title(el,top-.9*vh,end);
    });
    entering(stage,p=>{
      const initial=small?65:29.6;
      const outer=small?125:45;
      work.classList.toggle('opening-deck',p<1);
-     stage.style.transform=p===1?'':'translateY('+((1-p)*2.1)+'vw) scale('+(1-.1*(1-p))+')';
-     stage.style.opacity=.15+.85*p;
-     paint(stage,'--spread',initial*(.12+.88*p)+'vw');
-     paint(stage,'--outer',outer*(.1+.9*p)+'vw');
-     paint(stage,'--depth',-(small?13:6)+'vw');paint(stage,'--back','-14vw');
-     paint(stage,'--yaw',(-44+21*p)+'deg');paint(stage,'--tilt',(-70+17*p)+'deg');
-   },.79,.405);
+     stage.style.transform=p===1?'':'translateY('+((1-p)*1.3)+'vw) scale('+(.96+.04*p)+')';
+     stage.style.opacity=p;
+     paint(stage,'--spread',initial*(.33+.67*p)+'vw');
+     paint(stage,'--outer',outer*(.31+.69*p)+'vw');
+     paint(stage,'--depth',-(small?13:6)+'vw');paint(stage,'--back',small?'0vw':'-14vw');
+     paint(stage,'--yaw',(-29+6*p)+'deg');paint(stage,'--tilt',small?'0deg':(-59+6*p)+'deg');
+   },.88,.36);
    entering(slate,p=>{
-     slate.style.clipPath=p===1?'':'inset('+((1-p)*9)+'% '+((1-p)*43)+'% '+((1-p)*9)+'% '+((1-p)*43)+'%)';
+     lift(slate,p,small?12:22);
      const close=ease(fraction(p,.16,.68))-ease(fraction(p,.71,1));
      paint(board,'--clap',(-14+14*close)+'deg');
    },.8,.385);
    rows(steps,(el,p)=>reveal(el,p),steps[0]);
-   entering(hub,p=>{hub.style.opacity=.10+.90*p;hub.style.clipPath=p===1?'':'inset(0 '+(49*(1-p))+'%)'},.80,.43);
+   const hubTop=docTop(hub);
+   title(hub,hubTop-.91*vh,hubTop-.63*vh);
+   effect(hubTop-.65*vh,hubTop-.46*vh,p=>lift(description,p,12));
+   effect(hubTop-.53*vh,hubTop-.34*vh,p=>lift(quote,p,10));
    formats.forEach((el,i)=>{
      const fade=p=>{
        el.style.opacity=.25+.75*p;
@@ -1334,10 +1357,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    });
    entering(fan,p=>{
      notes.classList.toggle('unfolding',p<1);
-     paint(fan,'--angle',(.5+p*16.5)+'deg');paint(fan,'--drop',p*1.42+'vw');
-     fan.style.transform=p===1?'':'translate3d(0,'+((1-p)*5)+'vw,0) scale('+(.86+p*.14)+')';
-     fan.style.opacity=.12+p*.88;
-   },.815,.45);
+     const spread=p*p*(2-p);
+     paint(fan,'--angle',spread*17+'deg');paint(fan,'--drop',spread*1.42+'vw');
+     fan.style.transform=p===1?'':'translateY('+((1-p)*2.5)+'vw) scale('+(.95+p*.05)+')';
+     fan.style.opacity=ease(fraction(p,0,.65));
+   },.92,.34);
    rows(credits,(el,p)=>reveal(el,p,12),credits[0]);
    rows(tools,(el,p)=>paint(el,'--stroke',p),tools[0]);
    columns.forEach((el,i)=>entering(el,p=>reveal(el,p,15),.79-i*.024,.49-i*.024));
