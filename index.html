@@ -1098,7 +1098,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  const stage=find('.stage'),slate=find('.slate'),board=find('#clapSlate'),fan=find('.fan'),word=find('.endmark');
  const steps=all('.step'),formats=all('.services button'),credits=all('.credit'),tools=all('.tools li'),columns=all('.links>div');
  const headings=all('.scene>h2'),hub=find('.hub');
- let runners=[],effects=[],raf=0,dirty=true,started=null,complete=false,stopped=false;
+ let runners=[],effects=[],raf=0,dirty=true,stopped=false;
  const touched=[...headings,stage,fan,word,slate,...steps,...credits,...columns,...formats,hub,board,...tools,...all('.ink')];
  const saved=touched.map(el=>el.getAttribute('style'));
  board.addEventListener('animationend',e=>{if(e.animationName==='clapStrike')board.classList.remove('snap')});
@@ -1131,7 +1131,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    };
    return draw;
  }
- let lead, firstSeam, introDistance, introHold=null;
+ let lead;
  function plan(){
    dirty=false;
    for(const el of [stage,fan,...headings,...steps,...credits,...formats,...columns])el.style.transform='';
@@ -1155,8 +1155,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      const room=Math.min(vh*.28,rects[i].height*.48,last/8);
      stop[i]=Math.max(i*last/100, Math.min(stop[i],stop[i+1]-room));
    }
-   firstSeam=stop[1];
-   introDistance=Math.max(1,vh*.48);
    const yAt=(i,t)=>stop[i]+(stop[i+1]-stop[i])*t;
    // Use actual layout boxes to clear copy, controls and responsive line breaks.
    const box=(i,el)=>{
@@ -1348,33 +1346,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      word.style.clipPath=p===1?'':'inset(0 0 '+(100*(1-p))+'% 0)';
    });
  }
- function render(t){
+ function render(){
    raf=0;
    if(stopped)return;
    try{
      if(dirty)plan();
-     if(started===null)started=t;
-     const y=Math.max(0,scrollY);
-     // The opening loop can run on its own only at the very top. If interrupted,
-     // latch its phase. Scrolling forward and back now traces the same path,
-     // including a pause made during the first two seconds.
      const pass=reduced.matches;
-     if(!complete){
-       if(y===0 && introHold!==null){
-         started=t-introHold*2550;
-         introHold=null;
-       }
-       if(y>0 && introHold===null)introHold=clamp((t-started)/2550);
-       if(pass || (introHold===null ? t-started>=2550 : introHold>=1))complete=true;
-     }
-     const u=complete?1:(introHold===null?clamp((t-started)/2550):introHold);
-     const missing=(1-(.7*u+.3*ease(u)))*(1-ease(clamp(y/firstSeam)));
-     const pen=y-introDistance*missing;
-     lead(clamp(1+pen/introDistance),!pass && pen<=0);
-     const where=pass?Number.MAX_SAFE_INTEGER:Math.max(0,pen);
+     const where=pass?Number.MAX_SAFE_INTEGER:Math.max(0,scrollY);
+     // Start at the end of the hero stroke. Scroll takes over from here.
+     lead(1,where===0);
      for(const run of runners)run(where);
-     for(const update of effects)update(pass?where:y);
-     if(!complete && introHold===null && !pass)schedule();
+     for(const update of effects)update(where);
    }catch(error){
      // The original, fully usable page remains the fallback.
      stopped=true;root.classList.remove('has-flow');
@@ -1398,7 +1380,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  new MutationObserver(layout).observe(root,{attributes:true,attributeFilter:['lang']});
  if(reduced.addEventListener)reduced.addEventListener('change',layout);
  else reduced.addListener(layout);
- render(performance.now());
+ render();
 })();
 
 </script>
