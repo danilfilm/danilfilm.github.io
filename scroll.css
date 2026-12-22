@@ -11,7 +11,7 @@
 #process.ready .slate{background:none}
 .slate canvas{position:absolute;inset:0;width:100%;height:100%}
 .script{position:absolute;z-index:2;inset:0;pointer-events:none}
-.take{display:none}
+#process .take{display:none}
 #process .micro{font-size:clamp(10px,.8vw,15px);letter-spacing:.085em}
 .sceneCopy{position:absolute;visibility:hidden;opacity:0;top:50%;width:32%;left:61%;transform:translateY(calc(-50% + 24px));transition:opacity .17s,visibility .17s,transform .33s;pointer-events:none}
 .sceneCopy:before{content:attr(data-index) '  /  05';display:block;letter-spacing:.13em;font:600 clamp(11px,1vw,16px) Manrope,sans-serif;margin-bottom:2vh}
