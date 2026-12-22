@@ -1,5 +1,5 @@
 import {initial,types,optional,config,middle,lists,same} from './blocks.js'
-import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=draft2'
+import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=lines1'
 import {translate} from './translate.js'
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
@@ -69,7 +69,7 @@ function mark(f){
  const status=box.querySelector('.mt')
  if(status){
    const value=values[k]
-   status.hidden=!(value.manual||value.pending||value.failed||dirty(k,'ru'))
+   status.hidden=(site.optional(k)&&!value.ru&&!value.en)||!(value.manual||value.pending||value.failed||dirty(k,'ru'))
    status.textContent=value.pending?'Переводим…':value.failed?'Нет перевода':value.manual?'EN исправлен вручную':lang==='ru'?'EN · '+value.en:'Переведено автоматически'
    if(!value.pending&&(value.manual||value.failed)){
      const retry=node('button','reset',value.failed?'Повторить':'Перевести заново')
@@ -94,12 +94,15 @@ function snapshot(key,force=false){
 }
 function edit(f,text,force=false){
  const k=f.key
+ if(site.optional(k)&&!text.trim())text=''
  if(text===val(k))return
  snapshot(k,force);values[k][locale(k)]=text
  const v=values[k]
  if(locale(k)==='ru'){
    if(!dirty(k,'ru')&&!v.manual){Object.assign(v,fallback(k));delete v.pending;delete v.failed}
-   else if(v.ru.trim()&&!v.manual)begin(k)
+   else if(!v.ru&&site.optional(k)&&!v.manual){
+     clearTimeout(debounce.get(k));delete v.pending;delete v.failed;v.en=''
+   }else if(v.ru.trim()&&!v.manual)begin(k)
    else {delete v.pending;delete v.failed}
  }else if(locale(k)==='en'){
    delete v.pending;delete v.failed
@@ -147,6 +150,7 @@ function createField(f){
    input=node('input');input.type=['url','email'].includes(f.kind)?f.kind:'text'
    input.spellcheck=f.kind==='text'
  }
+ if(site.optional(k))input.placeholder='Необязательно · можно оставить пустым'
  input.id='in-'+k;input.value=val(k);input.lang=lang;input.autocomplete='off'
  input.setAttribute('aria-describedby','error-'+k)
  input.oninput=()=>edit(f,input.value)
@@ -281,7 +285,7 @@ function save(){
  list.append(node('summary','','Изменения ('+changes().length+')'))
  for(const {key,l,label,section,structure:tree} of changes()){
    if(tree){result(list,'Структура сайта',summary(),openTree);continue}
-   const text=val(key,l)
+   const text=val(key,l)||'Без текста'
    result(list,names[section]+' · '+label+' · '+l.toUpperCase(),text,()=>locate(find(key),l))
  }
  const a=node('a','','Создать токен GitHub ↗')
@@ -376,7 +380,7 @@ function search(onlyChanges){
    for(const f of list){
      if(f.structure){if(('блоки '+summary()).toLowerCase().includes(q))result(out,'Структура сайта',summary(),openTree);continue}
      const path=names[f.section]+' / '+f.group+' / '+f.label+' · '+(f.l==='both'?'RU + EN':f.l.toUpperCase())
-     const text=f.kind==='project'?val('film'+val(f.key)):val(f.key,f.l)
+     const text=f.kind==='project'?val('film'+val(f.key)):val(f.key,f.l)||'Без текста'
      if((path+' '+text).toLowerCase().includes(q))result(out,path,text,()=>locate(f,f.l))
    }
    if(!out.children.length)out.append(node('p','','Совпадений нет. Попробуйте другое слово.'))
@@ -569,6 +573,11 @@ function attach(){
  ready=true
  const css=doc.createElement('style')
  css.textContent='[data-ed]:hover,[data-hero]:hover,#filmTitle:hover,#filmRole:hover{outline:2px solid #97bf34;outline-offset:3px;cursor:text} [data-hero]{pointer-events:bounding-box} html{scroll-behavior:auto!important}'
+ // Keep empty slots editable without leaving an empty flex item or line break.
+ for(const l of ['ru','en']){
+   css.textContent+='html:lang('+l+') :is(.services button small,.tools p):has(> .'+l+':empty),'+
+     'html:lang('+l+') .orbit .rightHint:has(> .'+l+':empty) br{display:none!important}'
+ }
  doc.head.append(css)
  doc.addEventListener('click',e=>{
    const el=e.target.closest('[data-ed],[data-hero],#filmTitle,#filmRole,[data-lang]')

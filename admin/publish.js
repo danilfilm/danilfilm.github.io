@@ -1,4 +1,4 @@
-import {Portfolio} from './compiler.js?v=blocks1'
+import {Portfolio} from './compiler.js?v=lines1'
 const repo='https://api.github.com/repos/danilfilm/danilfilm.github.io'
 const file='/contents/index.html'
 function denied(response,message,step){

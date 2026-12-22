@@ -5,7 +5,26 @@ const json = v => JSON.stringify(v).replaceAll('<','\\u003c').replaceAll('>','\\
 const enc = new TextEncoder()
 export const digest = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)))].map(n=>n.toString(16).padStart(2,'0')).join('')
 
+// Optional lines include their separators. Remove the whole line when empty,
+// or use the site's existing language classes for a single-language line.
+const optionalLines=new Map([
+ ['t378_2','br'], ['t394_10','p'],
+ ...Array.from({length:8},(_,i)=>['t382_'+(2*i+1),'small'])
+])
+function omitEmptyLines(template,values){
+ for(const [key,tag] of optionalLines){
+   const languages=['en','ru'].filter(l=>values[key][l].trim())
+   if(languages.length===2)continue
+   const close=tag==='br'?'':'</'+tag+'>'
+   const pair='@@slot:'+key+'.en@@@@slot:'+key+'.ru@@'
+   const line='<'+tag+'>'+pair+close
+   const replacement=languages.length?'<'+tag+' class="'+languages[0]+'">@@slot:'+key+'.'+languages[0]+'@@'+close:''
+   template=template.replace(line,replacement)
+ }
+ return template
+}
 export class Portfolio {
+ optional(key){return optionalLines.has(key)}
  constructor(layout,glyphs){
    this.layout=layout
    this.glyphs=glyphs
@@ -21,7 +40,7 @@ export class Portfolio {
        const s=values?.[f.key]?.[l]
        if(typeof s!=='string')throw Error('Файл сайта несовместим с этой версией редактора.')
        let err
-       if(!s.trim())err='Заполните поле.'
+       if(!s.trim()&&!this.optional(f.key))err='Заполните поле.'
        else if(s.length>3000)err='Сократите текст до 3000 знаков.'
        else if(f.kind==='headline'){
          const bad=[...s.toUpperCase()].find(c=>!this.glyphs[c]&&!/\s/.test(c))
@@ -107,7 +126,8 @@ export class Portfolio {
  html(values,preview=false){
    const {v,parts,paths,titles,actions,errors,data}=this.render(values)
    if(preview)values=v
-   const template=buildTemplate(this.layout.template,config(values),data)
+   const layout=buildTemplate(this.layout.template,config(values),data)
+   const template=preview?layout:omitEmptyLines(layout,v)
    if(!preview&&Object.keys(errors).length)throw Error('Исправьте ошибки перед публикацией.')
    const pair=k=>json([values[k].en,values[k].ru])
    const specific={title:esc(values.title.ru),description:esc(values.description.ru),pageTitle:pair('title'),
