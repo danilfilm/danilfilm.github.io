@@ -282,7 +282,22 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
 .wait-for-ink .ink,.wait-for-ink .pencil .tip,.wait-for-ink .pencilMob circle:last-of-type{visibility:hidden;animation:none}
 
 </style>
-<script>document.documentElement.classList.add("wait-for-ink");</script><link rel="stylesheet" href="scroll.css?v=2"></head>
+<script>document.documentElement.classList.add("wait-for-ink");</script><style>@media(max-width:700px){
+ html:lang(en) .bio .kicker{min-height:calc(10.5vw + 12px);align-items:flex-start}
+}
+@media(min-width:701px) and (max-width:1050px){
+ .intro{font-size:14px;width:34vw;line-height:1.32}
+ .credit small,.tools p{font-size:14px}
+ .tools li,.services button small,.note{font-size:max(12px,1.31vw)}
+ .links{font-size:12px}
+ .nudge,.fanNav{gap:max(14px,1.3vw)}
+ .nudge .round,.fanNav .round{position:relative}
+ .nudge .round:after,.fanNav .round:after{content:'';position:absolute;inset:-7px}
+ .captions{bottom:max(50px,6.3%)}
+ .scrub{height:44px;bottom:0}
+ .scrub button:before{top:auto;bottom:1.56vw}
+}
+</style><link rel="stylesheet" href="scroll.css?v=3"></head>
 <body>
 <a href="#work" class="skip"><span class="en">Skip to work</span><span class="ru">К работам</span></a>
 <main>
@@ -1082,6 +1097,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const entryLine=vh*(1-visibleBeforeInk);
    const stop=origin.map((v,i)=>i===0?0:Math.max(v-entryLine, i*vh*.12));
    stop[1]=Math.max(stop[1],vh*.218);
+   // Start the service stroke as the section comes into view.
+   stop[3]=origin[3]-.82*vh;
+   stop[4]=origin[4]-.48*vh;
    stop.push(last);
    // On tall screens start the incoming curve before the workflow pins.
    const rails=process.querySelector('.sequence.pinned');
@@ -1114,6 +1132,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      const from=yAt(i,a),to=yAt(i,b);
      const render=stroke(path,from,to,phases[i]);
      runners.push(y=>render(y,y>from && (y<=to || endTip)));
+     return path;
    }
    const pencil=home.querySelector((small?'.pencilMob.':'.pencil.')+(root.lang==='en'?'en':'ru'));
    const main=pencil.querySelector('.ink');
@@ -1203,16 +1222,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
    // The two arcs share the same in and out points and run at the same time.
    const sh=h[3],list=box(3,find('.services'));
+   const serviceJoin=fraction(origin[3]+list.y/scale-.71*vh,stop[3],stop[4]);
+   let servicePath;
    if(small){
      const ringY=list.y-26,base=list.y-6;
      ink(3,'M167 0 Q162 36 188 42 Q208 48 195 82',0,.085);
-     ink(3,'M195 82 C83 82 32 114 32 207 Q32 '+(ringY-26)+' 124 '+ringY+' Q195 '+base+' 195 '+base,.085,.52);
-     ink(3,'M195 82 C307 82 358 114 358 207 Q358 '+(ringY-26)+' 266 '+ringY+' Q195 '+base+' 195 '+base,.085,.52);
-     ink(3,'M195 '+base+' C196 '+(base+77)+' 194 '+(sh-56)+' 195 '+sh,.52,1);
+     ink(3,'M195 82 C83 82 32 114 32 207 Q32 '+(ringY-26)+' 124 '+ringY+' Q195 '+base+' 195 '+base,.085,serviceJoin);
+     ink(3,'M195 82 C307 82 358 114 358 207 Q358 '+(ringY-26)+' 266 '+ringY+' Q195 '+base+' 195 '+base,.085,serviceJoin);
+     servicePath=ink(3,'M195 '+base+' C196 '+(base+77)+' 194 '+(sh-56)+' 195 '+sh,serviceJoin,1);
    }else{
      const Y=n=>n*sh/900;
      ink(3,'M629 0 Q618 '+Y(66)+' 678 '+Y(85)+' Q725 '+Y(109)+' 699 '+Y(157),0,.135);
-     ink(3,'M699 '+Y(157)+' C433 '+Y(157)+' 344 '+Y(641)+' 550 '+Y(846)+' Q580 '+Y(875)+' 653 '+Y(875)+' Q700 '+Y(875)+' 700 '+sh,.135,1);
+     servicePath=ink(3,'M699 '+Y(157)+' C433 '+Y(157)+' 344 '+Y(641)+' 550 '+Y(846)+' Q580 '+Y(875)+' 653 '+Y(875)+' Q700 '+Y(875)+' 700 '+sh,.135,1);
      ink(3,'M699 '+Y(157)+' C967 '+Y(157)+' 1056 '+Y(641)+' 850 '+Y(846)+' Q820 '+Y(875)+' 747 '+Y(875)+' Q700 '+Y(875)+' 700 '+sh,.135,1);
    }
 
@@ -1298,23 +1319,31 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      paint(stage,'--yaw',(-29+6*p)+'deg');paint(stage,'--tilt',small?'0deg':(-59+6*p)+'deg');
    },.88,.36);
 
+   // The two arcs are mirrored. Find when the tip passes each label's
+   // centre once per layout, then drive both opacity and position from scroll.
+   const fork=yAt(3,small ? .085 : .135);
+   const length=servicePath.getTotalLength();
+   const pathStart=small ? serviceJoin : .135;
    const hubTop=docTop(hub);
-   title(hub,hubTop-.91*vh,hubTop-.63*vh);
-   effect(hubTop-.65*vh,hubTop-.46*vh,p=>lift(description,p,12));
-   effect(hubTop-.53*vh,hubTop-.34*vh,p=>lift(quote,p,10));
+   const titleStart=Math.max(hubTop-.94*vh,Math.min(fork,hubTop-.86*vh));
+   title(hub,titleStart,titleStart+.28*vh);
+   effect(titleStart+.24*vh,titleStart+.43*vh,p=>lift(description,p,12));
+   effect(titleStart+.36*vh,titleStart+.55*vh,p=>lift(quote,p,10));
    formats.forEach((el,i)=>{
-     const fade=p=>{
+     const rect=box(3,el);
+     const centre=rect.y+rect.h/2;
+     let lo=0,hi=1;
+     for(let k=0;k<12;k++){
+       const mid=(lo+hi)/2;
+       if(servicePath.getPointAtLength(mid*length).y<centre)lo=mid;
+       else hi=mid;
+     }
+     const pass=yAt(3,pathStart+(1-pathStart)*hi);
+     effect(pass-vh*.12,pass+vh*.08,p=>{
        el.style.opacity=.25+.75*p;
        const s=small?'translateY('+((1-p)*12)+'px)':'translateY(-50%) translateX('+((i<4?1:-1)*18*(1-p))+'px)';
        el.style.transform=p===1?'':s;
-     };
-     if(small)entering(el,fade,.81,.505);
-     else{
-       const row=i%4;
-       const start=origin[3]-vh*.59+row*Math.min(.145*vh,rects[3].height*.12);
-       const enter=Math.max(start,docTop(el)-.94*vh);
-       effect(enter,enter+vh*.255,fade);
-     }
+     });
    });
    entering(fan,p=>{
      notes.classList.toggle('unfolding',p<1);
@@ -1366,4 +1395,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 })();
 
 </script>
-<script src="scroll.js?v=4118e5b01e"></script></body></html>
+<script>
+(()=>{
+ const scene=document.querySelector('#process .sequence');
+ const panel=scene.querySelector('.workflow');
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+ // Reserve the same pin distance before loading Three.js, including deep links.
+ function reserve(){
+   const h=panel.offsetHeight;
+   const pin=!reduced.matches && h<=innerHeight+2;
+   scene.classList.toggle('pinned',pin);
+   scene.style.setProperty('--pin','0px');
+   scene.style.setProperty('--panel',h+'px');
+   scene.style.setProperty('--travel',(pin?Math.round(innerHeight*3.35):0)+'px');
+   window.dispatchEvent(new Event('processlayout'));
+ }
+ function detach(){
+   window.removeEventListener('resize',reserve);
+   reduced.removeEventListener('change',reserve);
+ }
+ reserve();
+ window.addEventListener('resize',reserve);
+ reduced.addEventListener('change',reserve);
+ window.addEventListener('processmounted',detach,{once:true});
+ function load(){
+   observer?.disconnect();
+   scene.classList.add('loading');
+   const script=document.createElement('script');
+   script.src='scroll.js?v=fce8a5d9c3';
+   script.onerror=()=>{
+     detach();
+     scene.classList.remove('pinned');
+     window.dispatchEvent(new Event('processlayout'));
+   };
+   document.body.append(script);
+ }
+ const observer='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting))load();
+ },{rootMargin:'280px 0px'}) : null;
+ if(!observer || location.hash==='#process')load();
+ else observer.observe(scene);
+})();
+</script>
+</body></html>

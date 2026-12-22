@@ -10,7 +10,7 @@ const clamp=x=>Math.min(1,Math.max(0,x)), smooth=x=>x*x*(3-2*x)
 const phase=(t,a,b)=>smooth(clamp((t-a)/(b-a)))
 async function mount(){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
- const image=await new T.TextureLoader().loadAsync(window.localPhoto||'clapper.jpg')
+ const image=await new T.TextureLoader().setCrossOrigin(undefined).loadAsync('media/clapper.webp')
  image.colorSpace=T.SRGBColorSpace; image.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.1,65)
  const room=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer)
@@ -294,7 +294,10 @@ async function mount(){
  new ResizeObserver(layout).observe(find('#work'))
  layout()
 }
-document.fonts.ready.then(mount).catch(fallback)
+document.fonts.ready.then(mount).catch(fallback).finally(()=>{
+ window.dispatchEvent(new Event('processmounted'))
+ window.dispatchEvent(new Event('processlayout'))
+})
 
 // Keep the five chapters accessible on machines without WebGL2.
 function fallback(){
