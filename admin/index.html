@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'self'">
+<title>Редактор · Danil Film</title>
+<link rel="stylesheet" href="admin.css">
+<script type="module" src="./admin.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">DANILFILM<sup>™</sup></div><span class="divider"></span><span class="pageName">Редактор сайта</span>
+  <div class="switch" id="langs" role="group" aria-label="Язык сайта"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button></div>
+  <span class="status" role="status">Загрузка…</span>
+  <div class="tools">
+    <button id="undo" data-icon="undo" title="Отменить правку" disabled></button>
+    <button id="redo" data-icon="redo" title="Вернуть правку" disabled></button>
+    <button id="history" data-icon="history" title="История версий"></button>
+  </div>
+  <button class="accent" id="save" disabled>Опубликовать</button>
+</header>
+<div id="alert" role="alert" hidden></div>
+<main>
+<aside>
+  <div class="bar">
+    <div class="section"><span id="num">01</span><strong id="current">Первый экран</strong><i data-icon="down"></i><select id="sections" aria-label="Раздел сайта"></select></div>
+    <button id="search" data-icon="search" title="Поиск по текстам"></button>
+  </div>
+  <div id="auto"><b>RU → EN</b><span id="translation" role="status">Автоперевод включён</span></div><div id="forms"></div>
+  <footer><span id="count"></span><button id="changes" disabled>Изменения</button></footer>
+</aside>
+<section class="stage">
+  <div class="bar">
+    <b>Предпросмотр</b>
+    <div class="switch" id="devices" role="group" aria-label="Размер экрана">
+      <button data-width="1440" data-icon="desktop" title="Компьютер" aria-pressed="true"></button>
+      <button data-width="768" data-icon="tablet" title="Планшет" aria-pressed="false"></button>
+      <button data-width="390" data-icon="phone" title="Телефон" aria-pressed="false"></button>
+    </div>
+    <span id="dimensions"></span>
+    <a target="_blank" rel="noopener" id="site" href="../" title="Открыть сохранённый сайт" data-icon="arrow"><span>Открыть сайт</span></a>
+  </div>
+  <div id="canvas"><div id="screen"><iframe id="preview" title="Предпросмотр сайта"></iframe></div></div>
+  <footer><span id="tip">Нажмите на текст в превью, чтобы найти его в редакторе</span><span class="local">GitHub Pages</span></footer>
+</section>
+</main>
+<nav id="mobile"><button aria-pressed="true">Текст</button><button aria-pressed="false">Предпросмотр</button></nav>
+<dialog id="dialog" aria-labelledby="modalName">
+  <div class="bar"><h2 id="modalName"></h2><button id="close" title="Закрыть" data-icon="close"></button></div>
+  <div id="body"></div>
+</dialog>
+</body></html>

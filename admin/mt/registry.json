@@ -1,0 +1,19 @@
+{
+  "ruen": {
+    "vocab": {
+      "name": "./mt/vocab.dat",
+      "size": 419860,
+      "expectedSha256Hash": "cd70b828e99e4d0c79d48cd56d8579d656c87c1db20bf88883da3085dcbfef75"
+    },
+    "lex": {
+      "name": "./mt/lex.dat",
+      "size": 1962008,
+      "expectedSha256Hash": "6524f5c898f1fef52992bd2565a6d4acfafb6a4e8dcd6aef237bd888239418a0"
+    },
+    "model": {
+      "name": "./mt/model.dat",
+      "size": 12613599,
+      "expectedSha256Hash": "4a8a7b9b07c9e06a167ec5bf2542528817321516db4edf614fda45011fa8e5d1"
+    }
+  }
+}

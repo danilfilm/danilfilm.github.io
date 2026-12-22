@@ -1,0 +1,10 @@
+Bergamot Translator 0.4.9, Mozilla Public License 2.0
+Unmodified files from https://www.npmjs.com/package/@browsermt/bergamot-translator/v/0.4.9
+Upstream source and build instructions: https://github.com/browsermt/bergamot-translator
+See LICENSE.txt for license terms.
+
+Russian to English translation model, Mozilla Translations, MPL 2.0.
+Files model.dat, lex.dat, vocab.dat are the original gzip files, renamed only.
+Source: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/ru-en/spring-2024_QrcdYgbwS7e7xbhtOSdoNQ/exported/
+Files: model.ruen.intgemm.alphas.bin.gz, lex.50.50.ruen.s2t.bin.gz, vocab.ruen.spm.gz
+See https://github.com/mozilla/translations and LICENSE.txt.
