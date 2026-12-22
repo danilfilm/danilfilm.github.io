@@ -7,7 +7,7 @@
 #process .chapline h2{font:500 clamp(13px,1vw,20px)/1.2 Manrope,sans-serif;letter-spacing:0;text-transform:none}
 .cutBody{position:absolute;inset:0}
 .typewall{position:absolute;display:flex;justify-content:space-between;top:41%;width:89%;left:5%;font:800 13.3vw/.91 Montserrat,sans-serif;letter-spacing:-.085em;pointer-events:none;transform:translateY(-50%) scaleY(.88);color:#e8e5de}
-#process .loading .slate{background:transparent url(media/clapper.webp) center 18%/auto 62% no-repeat}
+#process.static-slate .loading .slate{background:transparent url(media/clapper.webp) center 18%/auto 62% no-repeat}
 #process .slate{background:transparent;position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none}
 #process.ready .loading .slate{background:none}
 .slate canvas{position:absolute;inset:0;width:100%;height:100%}
