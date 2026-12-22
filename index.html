@@ -282,7 +282,7 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
 .wait-for-ink .ink,.wait-for-ink .pencil .tip,.wait-for-ink .pencilMob circle:last-of-type{visibility:hidden;animation:none}
 
 </style>
-<script>document.documentElement.classList.add("wait-for-ink");</script></head>
+<script>document.documentElement.classList.add("wait-for-ink");</script><link rel="stylesheet" href="scroll.css"></head>
 <body>
 <a href="#work" class="skip"><span class="en">Skip to work</span><span class="ru">К работам</span></a>
 <main>
@@ -347,93 +347,18 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
 <div class="nudge"><button class="round" data-change="-1" aria-label="Previous film">←</button><button class="round" data-change="1" aria-label="Next film">→</button></div></div>
 <div class="scrub" aria-label="Выбрать проект" role="group"><button aria-label="01 IKEA / Serbia" data-select="0"></button><button aria-label="02 Rosatom × Moskvich" data-select="1"></button><button aria-label="03 Ya v dele" data-select="2"></button><button aria-label="04 OLIGARKH × Anna Pingina" data-select="3"></button><button aria-label="05 ASHI" data-select="4"></button><button aria-label="06 INTO YOU / Stop motion" data-select="5"></button><button aria-label="07 INTO YOU / Beauty" data-select="6"></button></div>
 </section>
-<section class="process scene" id="process">
-<div class="kicker micro"><i>(02)</i> <span lang="en">Editing process</span></div>
-<h2><span class="en">My process,</span><span class="ru">От исходников</span><br><em><span class="en">Your next cut.</span><span class="ru">до премьеры.</span></em></h2>
-<p class="aside"><span class="en">Five steps from your first reference to the final exports. Open a step to see what you’ll get.</span><span class="ru">Как я работаю с материалом и что ты получаешь на каждом из пяти этапов.</span></p>
-<svg class="thread" viewBox="0 0 1400 880" aria-hidden="true"><path pathLength="1" d="M809 -4 C784 156 590 179 586 308 Q581 368 582 417 Q586 448 593 412 Q600 380 576 401 Q556 411 584 429 Q594 435 582 653"/><circle cx="582" cy="653" r="4"/></svg>
-<div class="workflow"><div class="slate"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 620" id="clapSlate" role="img" aria-label="Danil Film" overflow="hidden">
-  <style>
-    #clapSlate .clapArm{transform-box:view-box;transform-origin:0 0}
-    #clapSlate.snap .clapArm{animation:clapStrike .66s both}
-    @keyframes clapStrike{
-      0%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.42,0,.82,.4)}
-      26%,35%{transform:rotate(0deg);animation-timing-function:cubic-bezier(.23,.66,.42,1)}
-      85%{transform:rotate(-14.6deg);animation-timing-function:ease-in-out}
-      100%{transform:rotate(-14deg)}
-    }
-    @media(prefers-reduced-motion:reduce){#clapSlate.snap .clapArm{animation:none}}
-  </style>
-  <defs>
-    <linearGradient id="clapGround" x1="0" x2=".05" y1="0" y2="1">
-      <stop stop-color="#777b86"/><stop offset=".37" stop-color="#b9bbc2"/><stop offset=".625" stop-color="#edeeee"/><stop offset=".85" stop-color="#abadb6"/><stop offset="1" stop-color="#80838f"/>
-    </linearGradient>
-    <linearGradient id="clapBlack" x1="0" y1=".15" x2="1" y2=".37">
-      <stop stop-color="#1b1c1e"/><stop offset=".37" stop-color="#121315"/><stop offset=".92" stop-color="#090a0d"/><stop offset="1" stop-color="#0c0d10"/>
-    </linearGradient>
-    <linearGradient id="clapWhite" x1="0" y1="0" x2=".065" y2="1">
-      <stop stop-color="#c5c6cb"/><stop offset=".6" stop-color="#cfd0d4"/><stop offset="1" stop-color="#dcdddf"/>
-    </linearGradient>
-    <linearGradient id="clapFace" x1=".85" x2=".19" y1="0" y2="1">
-      <stop stop-color="#979ba4"/><stop offset=".6" stop-color="#b7bac2"/><stop offset="1" stop-color="#c2c4cb"/>
-    </linearGradient>
-    <linearGradient id="clapInk" x1="0" x2="0" y1="0" y2="1">
-      <stop stop-color="#eeeef0"/><stop offset="1" stop-color="#cbccd0"/>
-    </linearGradient>
-    <filter color-interpolation-filters="sRGB" id="clapShadow" x="-10%" y="-70%" width="125%" height="250%"><feGaussianBlur stdDeviation="7"/></filter>
-    <filter color-interpolation-filters="sRGB" id="clapSide" x="-8%" y="-50%" width="120%" height="220%"><feGaussianBlur stdDeviation="2.8"/></filter>
-    <filter color-interpolation-filters="sRGB" id="clapSoft"><feGaussianBlur stdDeviation=".56"/></filter>
-    <filter color-interpolation-filters="sRGB" id="clapNear"><feGaussianBlur stdDeviation=".42"/></filter>
-    <filter color-interpolation-filters="sRGB" id="clapGrain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="41" stitchTiles="stitch"/>
-      <feColorMatrix values=".33 .33 .34 0 0 .33 .33 .34 0 0 .33 .33 .34 0 0 0 0 0 0 1"/>
-    </filter>
-    <pattern id="clapNoise" width="155" height="155" patternUnits="userSpaceOnUse"><rect width="155" height="155" filter="url(#clapGrain)"/></pattern>
-    <path id="clapStripes" d="M-78 248h169l-21 67H-78Zm233 0h91l-21 67h-91Zm157 0h92l-22 67h-91Zm158 0h91l-21 67h-92Z"/>
-    <path id="clapHead" d="M-35 181H67l18 66H-35Zm167 0h91l18 66h-91Zm156 0h92l18 66h-92Zm157 0h90l18 66h-90Z"/>
-  </defs>
-  <rect width="620" height="620" fill="url(#clapGround)"/>
-  <g transform="rotate(-.68 -35 248)">
-    <path d="M-28 258L587 249l22 10v56l-16 8v350H-28Z" fill="#06060b" opacity=".57" filter="url(#clapShadow)"/>
-    <path d="M-30 248h602l28 8v57l-14 8v330H-30Z" fill="#17181b" opacity=".85" filter="url(#clapSide)"/>
-    <path d="M-9 254l22-42 30 25-18 17" fill="#0b0c10" filter="url(#clapSide)"/>
-    <g transform="translate(-35 248)">
-      <g class="clapArm" transform="rotate(-14)">
-        <g transform="translate(35 -248)">
-          <path d="M-20 247v-45l615-10 2 63H-20Z" fill="#11111a" opacity=".72" filter="url(#clapShadow)"/>
-          <path d="M-20 248v-51l609-8 3 63H-20Z" fill="#090912" opacity=".83" filter="url(#clapSide)"/>
-          <g filter="url(#clapNear)">
-            <path d="M-33 244h610l9 4.5-612 3Z" fill="#15151b"/>
-            <rect x="-35" y="181" width="613" height="66.4" rx=".8" fill="#090a11"/>
-            <use xlink:href="#clapHead" fill="url(#clapFace)"/>
-            <path d="M306 182v3m2-4-.6 2m.4 4v1m-47 57-.7-3m32 4-.5-2m111 .8-1-2m39 1v-1m83 2h3M50 246l2-.5m419 0 2-.8" stroke="#adadb6" stroke-width=".76" opacity=".7"/>
-            <path d="M-31 247l81-1 1-1 2 1 77 .5 11-.6 5 1h69m110-.8 5-.9 2 .8 44-.6m30 .9h79l6-1.6 1 1h37l2-1.3 7 1.4 7-.6 2 .7h15" stroke="#24262d" fill="none" stroke-width="1" opacity=".53"/>
-          </g>
-        </g>
-      </g>
-    </g>
-    <g filter="url(#clapSoft)">
-      <rect x="-25" y="309" width="598" height="378" fill="url(#clapBlack)"/>
-      <path d="M570 319v61l.5 18-.5 10 1.4 35-.8 149" fill="none" stroke="#26282e" stroke-width="1.5" opacity=".59"/>
-      <g transform="translate(-5 0) scale(.73 1)" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="46" fill="url(#clapInk)">
-        <text y="393">DANIL FILM</text>
-        <text y="453">PRODUCTION</text>
-        <text y="514">DIRECTOR</text>
-        <text y="575">CAMERA</text>
-      </g>
-      <path d="M228 454H527M180 515H526M150 575H526" stroke="#d3d4d8" stroke-width="2.6" opacity=".89"/>
-      <path d="M-29 315L573 315.2" stroke-width="6" stroke="#020206" opacity=".87" filter="url(#clapSide)"/>
-    </g>
-    <g filter="url(#clapNear)">
-      <rect x="-35" y="248" width="609" height="67" rx="1.5" fill="url(#clapBlack)"/>
-      <use xlink:href="#clapStripes" fill="url(#clapWhite)"/>
-      <path d="M-10 249l36-.4 19-.3 4 1 2-1h78m34 .3 49-.1 10 1.2 1-1.1 3-.2 6 1.3 1-1 14-.2m43 .2h61m95-.1 8 1.1 5-.7 9 .6 12-.6 7 .9 6-1h75M0 315l13-.9 1 .8 7-.4.8-.9 2 .9 3-.4 2 .4 12-.5 6 1h71l5-1.7 2 .8m88 .3 19-.7 4 1 8-.4 8 .5 6-.6 6 1m227-1.4 7 .8 34-.6 2 .8 3-.5 7 .7 3-.8" fill="none" stroke="#2d2e31" opacity=".67" stroke-width="1.12"/>
-      <path d="M102 250h7m432 63h1m1-1h3m8-62h1m10-1h5m-32 119h1m-74 100h.7m-68-73h.4m-234 99h.4" fill="none" stroke="#909196" opacity=".64"/>
-    </g>
-  </g>
-  <rect width="620" height="620" fill="url(#clapNoise)" opacity=".043" pointer-events="none"/>
-</svg>
-<div class="overlay micro"><span><span class="en">Step</span><span class="ru">Этап</span> <b id="stepNo">01</b> / 05</span><span><i class="dot"></i>REC &nbsp;00:09:22:22</span></div></div><div class="steps"><div class="step"><button class="display" aria-expanded="true" aria-controls="step01"><span class="micro">01 /</span><span class="en">Brief & footage</span><span class="ru">Задача и материал</span></button><div class="details" id="step01"><div><p><span class="en">Send the footage or a reference, the release date and where the film will run. I check the material and flag any missing shots.</span><span class="ru">Пришли исходники или референс, дату выхода и площадку. Я посмотрю материал и скажу, каких кадров не хватает.</span></p><b class="micro">↳ <span class="en">Agreed scope & estimate</span><span class="ru">Объём работ и смета</span></b></div></div></div><div class="step"><button class="display" aria-expanded="false" aria-controls="step02"><span class="micro">02 /</span><span class="en">Story assembly</span><span class="ru">Черновой монтаж</span></button><div class="details" id="step02"><div><p><span class="en">I lay out the story, find the opening shot and test the rhythm. This is the best moment to move whole scenes around.</span><span class="ru">Выстраиваю сюжет, выбираю первый кадр и ищу ритм. Здесь ещё легко менять местами целые сцены.</span></p><b class="micro">↳ <span class="en">First cut</span><span class="ru">Первая сборка</span></b></div></div></div><div class="step"><button class="display" aria-expanded="false" aria-controls="step03"><span class="micro">03 /</span><span class="en">Picture lock</span><span class="ru">Чистовой монтаж</span></button><div class="details" id="step03"><div><p><span class="en">We review the cut by timecode. I tighten pauses and transitions, then we agree on the final sequence.</span><span class="ru">Обсуждаем правки по таймкодам. Уточняю склейки и длину пауз, согласовываем порядок кадров.</span></p><b class="micro">↳ <span class="en">Approved edit</span><span class="ru">Согласованный монтаж</span></b></div></div></div><div class="step"><button class="display" aria-expanded="false" aria-controls="step04"><span class="micro">04 /</span><span class="en">Colour & sound</span><span class="ru">Цвет и звук</span></button><div class="details" id="step04"><div><p><span class="en">I balance the shots, set the look and bring speech, music and ambience together in the mix.</span><span class="ru">Выравниваю цвет между планами, задаю общий тон. Свожу речь, музыку и атмосферу локации.</span></p><b class="micro">↳ <span class="en">Graded preview with sound</span><span class="ru">Превью с цветом и звуком</span></b></div></div></div><div class="step"><button class="display" aria-expanded="false" aria-controls="step05"><span class="micro">05 /</span><span class="en">Final exports</span><span class="ru">Готовые версии</span></button><div class="details" id="step05"><div><p><span class="en">I check titles, framing and audio on the final files, including any vertical or subtitled versions we planned.</span><span class="ru">Проверяю титры, границы кадра и звук в финальных файлах. Готовлю согласованные версии с субтитрами и под вертикальный экран.</span></p><b class="micro">↳ <span class="en">Masters for each platform</span><span class="ru">Мастера для публикации</span></b></div></div></div></div></div></section>
+<section id="process" class="process scene">
+<div class="sequence"><div class="workflow">
+<div class="chapline"><div class="micro">(02)　 EDITING PROCESS</div>
+<h2><span class="ru">От исходников до премьеры</span><span class="en">My editing process</span></h2></div>
+<div class="cutBody">
+<div class="typewall" aria-hidden="true"><span>DANIL</span><span>FILM</span></div>
+<div class="script"><div class="take micro"><span class="ru">Этап</span><span class="en">Step</span> <b id="stepNo">01</b> <span class="total">/ 05</span></div>
+<div class="copies" aria-live="polite"><article class="sceneCopy" data-index="01" id="step01" aria-hidden="false"><h3><span class="en">Brief<br>&amp; footage</span><span class="ru">Задача<br>и материал</span></h3><p><span class="en">Send the footage or a reference, the release date and where the film will run. I check the material and flag any missing shots.</span><span class="ru">Пришли исходники или референс, дату выхода и площадку. Я посмотрю материал и скажу, каких кадров не хватает.</span></p><b class="micro">↳ <span class="en">Agreed scope & estimate</span><span class="ru">Объём работ и смета</span></b></article><article class="sceneCopy" data-index="02" id="step02" aria-hidden="true"><h3><span class="en">Story<br>assembly</span><span class="ru">Черновой<br>монтаж</span></h3><p><span class="en">I lay out the story, find the opening shot and test the rhythm. This is the best moment to move whole scenes around.</span><span class="ru">Выстраиваю сюжет, выбираю первый кадр и ищу ритм. Здесь ещё легко менять местами целые сцены.</span></p><b class="micro">↳ <span class="en">First cut</span><span class="ru">Первая сборка</span></b></article><article class="sceneCopy" data-index="03" id="step03" aria-hidden="true"><h3><span class="en">Picture<br>lock</span><span class="ru">Чистовой<br>монтаж</span></h3><p><span class="en">We review the cut by timecode. I tighten pauses and transitions, then we agree on the final sequence.</span><span class="ru">Обсуждаем правки по таймкодам. Уточняю склейки и длину пауз, согласовываем порядок кадров.</span></p><b class="micro">↳ <span class="en">Approved edit</span><span class="ru">Согласованный монтаж</span></b></article><article class="sceneCopy" data-index="04" id="step04" aria-hidden="true"><h3><span class="en">Colour<br>&amp; sound</span><span class="ru">Цвет<br>и звук</span></h3><p><span class="en">I balance the shots, set the look and bring speech, music and ambience together in the mix.</span><span class="ru">Выравниваю цвет между планами, задаю общий тон. Свожу речь, музыку и атмосферу локации.</span></p><b class="micro">↳ <span class="en">Graded preview with sound</span><span class="ru">Превью с цветом и звуком</span></b></article><article class="sceneCopy" data-index="05" id="step05" aria-hidden="true"><h3><span class="en">Final<br>exports</span><span class="ru">Готовые<br>версии</span></h3><p><span class="en">I check titles, framing and audio on the final files, including any vertical or subtitled versions we planned.</span><span class="ru">Проверяю титры, границы кадра и звук в финальных файлах. Готовлю согласованные версии с субтитрами и под вертикальный экран.</span></p><b class="micro">↳ <span class="en">Masters for each platform</span><span class="ru">Мастера для публикации</span></b></article></div></div>
+<div class="slate"><span hidden id="clapSlate"></span></div>
+</div>
+<div class="editbar"><div class="chapterLinks"><button id="cut01" aria-controls="step01" aria-pressed="true"><span class="num">01</span><span class="en">Brief & footage</span><span class="ru">Задача и материал</span></button><button id="cut02" aria-controls="step02" aria-pressed="false"><span class="num">02</span><span class="en">Story assembly</span><span class="ru">Черновой монтаж</span></button><button id="cut03" aria-controls="step03" aria-pressed="false"><span class="num">03</span><span class="en">Picture lock</span><span class="ru">Чистовой монтаж</span></button><button id="cut04" aria-controls="step04" aria-pressed="false"><span class="num">04</span><span class="en">Colour & sound</span><span class="ru">Цвет и звук</span></button><button id="cut05" aria-controls="step05" aria-pressed="false"><span class="num">05</span><span class="en">Final exports</span><span class="ru">Готовые версии</span></button></div></div>
+</div></div></section>
 <section id="services" class="orbit scene">
 <div class="kicker micro"><i>(03)</i> <span class="en">Services</span><span class="ru">Услуги</span></div><div class="rightHint micro">08 <span class="en">Services</span><span class="ru">Услуг</span><br><span class="en">One editor</span><span class="ru">Один монтажёр</span></div>
 <svg class="arc arcSmall" viewBox="0 0 390 362" aria-hidden="true"><path pathLength="1" d="M167 -5 Q162 36 188 42 Q208 48 195 82 C83 82 32 114 32 207 Q32 325 124 351 M195 82 C307 82 358 114 358 207 Q358 325 266 351"/></svg>
@@ -1158,6 +1083,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const stop=origin.map((v,i)=>i===0?0:Math.max(v-entryLine, i*vh*.12));
    stop[1]=Math.max(stop[1],vh*.218);
    stop.push(last);
+   // On tall screens start the incoming curve before the workflow pins.
+   const rails=process.querySelector('.sequence.pinned');
+   if(rails){
+     const pinTop=rails.getBoundingClientRect().top + scrollY - parseFloat(rails.style.getPropertyValue('--pin'));
+     stop[2]=Math.min(stop[2],pinTop - Math.min(vh*.22,rects[2].width*.22));
+   }
    // Leave enough scroll room for the last two transitions on extra tall screens.
    for(let i=6;i>0;i--){
      const room=Math.min(vh*.28,rects[i].height*.48,last/8);
@@ -1227,7 +1158,44 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
    // Through the clapperboard and the accordion. The middle loop stays in their gutter.
    const boardBox=box(2,slate),pH=h[2],gap=boardBox.x+boardBox.w+(small?0:25);
-   if(small)ink(2,'M'+join2+' 0 C377 36 381 68 379 159 S377 '+(pH-67)+' 380 '+(pH-42)+' C383 '+(pH-8)+' 170 '+(pH-26)+' 167 '+pH);
+   // The rest of the site draws in page space. While the workflow is pinned,
+   // cover the page's scroll distance PLUS the height of the five steps.
+   const track = process.querySelector('.sequence');
+   const travel = parseFloat(track.style.getPropertyValue('--travel')) || 0;
+   if (travel > 0 && track.classList.contains('pinned')) {
+     const group = box(2, track);
+     const panel = box(2, track.querySelector('.workflow'));
+     const list = box(2, track.querySelector('.cutBody'));
+     const pin = parseFloat(track.style.getPropertyValue('--pin'));
+     const pinStart = origin[2] + group.y / scale - pin;
+     const pinEnd = pinStart + travel;
+     const inset = Math.min(20, list.h * .04);
+     const portrait = !small && matchMedia('(max-aspect-ratio:9/10)').matches;
+     const x = small ? 380 : 1375;
+     const y0 = group.y + list.y - panel.y + inset;
+     const y1 = group.y + list.y - panel.y + list.h - inset + travel * scale;
+     const bend = small ? 3 : 16;
+     const intro = !small ? 'M809 0 C860 16 1365 6 1365 '+y0 : small ? 'M378 0 Q379 8 379 '+y0 : 'M809 0 C790 68 '+x+' 33 '+x+' '+y0;
+     const middle = 'C'+(x+bend)+' '+(y0+(y1-y0)*.32)+' '+(x-bend)+' '+(y0+(y1-y0)*.68)+' '+x+' '+y1;
+     const tail = small
+       ? ' C380 '+(pH-8)+' 170 '+(pH-26)+' 167 '+pH
+       : ' C'+x+' '+(pH-33)+' 627 '+(pH-28)+' 629 '+pH;
+     const line = make(layers[2], 'path', {class:'flow-line',d:intro});
+     const before = line.getTotalLength();
+     line.setAttribute('d',intro+middle);
+     const after = line.getTotalLength();
+     line.setAttribute('d',intro+middle+tail);
+     const length = line.getTotalLength();
+     const from = stop[2], to = stop[3];
+     const draw = stroke(line, from, to, p => {
+       const y = from + (to-from)*p;
+       if (y < pinStart) return before/length * fraction(y, from, pinStart);
+       if (y <= pinEnd) return (before + (after-before)*(y-pinStart)/travel) / length;
+       return (after + (length-after)*fraction(y, pinEnd, to)) / length;
+     });
+     runners.push(y => draw(y, y>from && y<=to));
+   }
+   else if(small)ink(2,'M'+join2+' 0 C377 36 381 68 379 159 S377 '+(pH-67)+' 380 '+(pH-42)+' C383 '+(pH-8)+' 170 '+(pH-26)+' 167 '+pH);
    else{
      const t=boardBox.y+70;
      ink(2,'M809 0 C789 116 '+(gap+7)+' 133 '+gap+' '+t+' q-3 116 11 67 q10 -36 -15 -10 q-16 17 5 31 C'+(gap+14)+' '+(t+48)+' '+(gap-22)+' '+(pH-88)+' '+gap+' '+(pH-46)+' Q'+(gap+8)+' '+(pH-18)+' 629 '+pH);
@@ -1329,12 +1297,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      paint(stage,'--depth',-(small?13:6)+'vw');paint(stage,'--back',small?'0vw':'-14vw');
      paint(stage,'--yaw',(-29+6*p)+'deg');paint(stage,'--tilt',small?'0deg':(-59+6*p)+'deg');
    },.88,.36);
-   entering(slate,p=>{
-     lift(slate,p,small?12:22);
-     const close=ease(fraction(p,.16,.68))-ease(fraction(p,.71,1));
-     paint(board,'--clap',(-14+14*close)+'deg');
-   },.8,.385);
-   rows(steps,(el,p)=>reveal(el,p),steps[0]);
+
    const hubTop=docTop(hub);
    title(hub,hubTop-.91*vh,hubTop-.63*vh);
    effect(hubTop-.65*vh,hubTop-.46*vh,p=>lift(description,p,12));
@@ -1390,6 +1353,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  window.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',layout,{passive:true});
  window.addEventListener('pageshow',layout);
+ window.addEventListener('processlayout',layout);
  if(document.fonts)document.fonts.ready.then(layout);
  if(window.ResizeObserver){
    const sizes=new ResizeObserver(layout);
@@ -1402,4 +1366,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 })();
 
 </script>
-</body></html>
+<script src="scroll.js?v=4118e5b01e"></script></body></html>

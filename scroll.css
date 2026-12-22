@@ -1,0 +1,53 @@
+#process{overflow:clip;overflow-anchor:none;padding:0;background:#050505;color:#f5f3ed}
+#process .workflow{isolation:isolate;display:block;position:relative;margin:0;height:max(540px,100svh);width:100%;overflow:hidden}
+#process .pinned{height:calc(var(--panel) + var(--travel))}
+#process .pinned .workflow{position:sticky;top:0}
+#process .flow-ink{z-index:5}
+.chapline{position:absolute;inset:4% 5% auto;display:flex;align-items:center;justify-content:space-between;z-index:4;text-shadow:0 1px 5px #000}
+#process .chapline h2{font:500 clamp(13px,1vw,20px)/1.2 Manrope,sans-serif;letter-spacing:0;text-transform:none}
+.cutBody{position:absolute;inset:0}
+.typewall{position:absolute;display:flex;justify-content:space-between;top:41%;width:89%;left:5%;font:800 13.3vw/.91 Montserrat,sans-serif;letter-spacing:-.085em;pointer-events:none;transform:translateY(-50%) scaleY(.88);color:#e8e5de}
+#process .slate{background:transparent url(clapper.jpg) center 18%/auto 62% no-repeat;position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none}
+#process.ready .slate{background:none}
+.slate canvas{position:absolute;inset:0;width:100%;height:100%}
+.script{position:absolute;z-index:2;inset:0;pointer-events:none}
+.take{display:none}
+#process .micro{font-size:clamp(10px,.8vw,15px);letter-spacing:.085em}
+.sceneCopy{position:absolute;visibility:hidden;opacity:0;top:50%;width:32%;left:61%;transform:translateY(calc(-50% + 24px));transition:opacity .17s,visibility .17s,transform .33s;pointer-events:none}
+.sceneCopy:before{content:attr(data-index) '  /  05';display:block;letter-spacing:.13em;font:600 clamp(11px,1vw,16px) Manrope,sans-serif;margin-bottom:2vh}
+.sceneCopy[aria-hidden=false]{visibility:visible;opacity:1;transform:translateY(-50%);transition-delay:.12s;pointer-events:auto}
+#process .sceneCopy h3{font:800 min(4.65vw,9vh)/.98 Montserrat,sans-serif;letter-spacing:-.06em}
+.sceneCopy p{font:500 clamp(15px,1.19vw,22px)/1.48 Manrope,sans-serif;max-width:35ch;color:#d1cfca;margin:2.5vh 0}
+.sceneCopy b{display:block;color:#aaa}
+#step03{left:6%}
+#step01,#step05{top:81%;left:6%;width:88%;display:grid;grid-template-columns:37% 40% 23%;align-items:center;column-gap:0}
+#step01:before,#step05:before{display:none}
+#process :is(#step01,#step05) h3{font-size:min(3.2vw,6.1svh)}
+:is(#step01,#step05) p{max-width:42ch;margin:0}
+:is(#step01,#step05) b{text-align:right}
+.editbar{position:absolute;bottom:2.2%;width:88%;left:6%;z-index:3}
+.chapterLinks{display:flex;justify-content:center;align-items:center;gap:8px}
+.chapterLinks button{display:grid;place-items:center;position:relative;color:#979797;width:clamp(46px,6.5vw,120px);height:44px;font:800 12px Manrope,sans-serif;transition:color .25s}
+.chapterLinks button :is(.en,.ru){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.chapterLinks button:before,.chapterLinks button:after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#ffffff42}
+.chapterLinks button:after{background:white;transform-origin:left;transform:scaleX(var(--fill,0))}
+.chapterLinks button:is(:hover,[aria-pressed=true]){color:white}
+.chapterLinks button:focus-visible{outline:2px solid white;outline-offset:3px}
+#process .workflow:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#050505ce,transparent 11%,transparent 84%,#050505e0)}
+@media(max-aspect-ratio:1/1),(max-width:700px){
+ .typewall{top:33%;font-size:13.6vw}
+ #process .chapline h2{font-size:11px;max-width:50%;text-align:right}
+ #process .micro{font-size:10px}
+ #process .sceneCopy,#process #step03{display:block;left:6%;width:88%;top:74%;text-align:left}
+ #process .sceneCopy:before{display:none}
+ #process .sceneCopy h3,#process :is(#step01,#step05) h3{font-size:min(9vw,5.5svh)}
+ #process .sceneCopy p{font-size:clamp(13px,1.9svh,18px);max-width:46ch;margin:1.55vh 0}
+ #process .sceneCopy b{text-align:left}
+ #process .workflow:before{background:linear-gradient(180deg,#050505cf,transparent 12%,transparent 42%,#050505 58%)}
+ .editbar{bottom:2%}
+ .chapterLinks button{width:18%}
+}
+@media(max-width:600px){.typewall{display:none}}
+@media(prefers-reduced-motion:reduce){.sceneCopy,.chapterLinks button{transition:none}}
+#process #step05[aria-hidden=false]{transition-delay:0s}
+#process #step04[aria-hidden=true]{transition:none}
