@@ -6,8 +6,8 @@
 <link rel="icon" href="data:,">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'self'">
 <title>Редактор · Danil Film</title>
-<link rel="stylesheet" href="admin.css?v=blocks1">
-<script type="module" src="./admin.js?v=blocks1"></script>
+<link rel="stylesheet" href="admin.css?v=draft2">
+<script type="module" src="./admin.js?v=draft2"></script>
 </head>
 <body>
 <header>
@@ -29,7 +29,7 @@
     <button id="search" data-icon="search" title="Поиск по текстам"></button>
   </div>
   <div class="modes"><button id="content" aria-pressed="true">Содержимое</button><button id="structure" aria-pressed="false">Блоки</button></div><div id="auto"><b>RU → EN</b><span id="translation" role="status">Автоперевод включён</span></div><div id="forms"></div>
-  <footer><span id="count"></span><button id="changes" disabled>Изменения</button></footer>
+  <footer><button id="drafts" disabled>Черновики</button><span id="count"></span><button id="changes" disabled>Изменения</button></footer>
 </aside>
 <section class="stage">
   <div class="bar">

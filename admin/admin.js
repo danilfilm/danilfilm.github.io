@@ -1,5 +1,5 @@
 import {initial,types,optional,config,middle,lists,same} from './blocks.js'
-import {initialize,site,previous as priorVersions,historic,publish} from './publish.js?v=blocks1'
+import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=draft2'
 import {translate} from './translate.js'
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
@@ -53,7 +53,7 @@ function stats(){
  $('#save').disabled=!n||busy||fields.some(f=>values[f.key].pending)
  $('#undo').disabled=!stack.length||busy
  $('#redo').disabled=!future.length||busy
- $('#history').disabled=busy
+ $('#history').disabled=busy;$('#drafts').disabled=busy
  $('#site').href='../?lang='+lang+'#'+({nav:'contact',seo:'home'}[section]||section)
 }
 function draft(){
@@ -291,16 +291,49 @@ function save(){
  input.placeholder='github_pat_…';input.id='access';input.spellcheck=false
  const label=node('label','','Токен GitHub для публикации');label.htmlFor=input.id
  const go=node('button','accent','Опубликовать на сайте')
+ const check=node('button','checkAccess','Проверить доступ')
+ const settings=node('a','','Мои токены ↗')
+ settings.href='https://github.com/settings/personal-access-tokens'
+ settings.target='_blank';settings.rel='noopener noreferrer'
+ const backup=node('details')
+ backup.append(node('summary','','Без токена · через сайт GitHub'))
+ const download=node('button','checkAccess','Скачать index.html')
+ const upload=node('a','','Открыть загрузку на GitHub ↗')
+ upload.href='https://github.com/danilfilm/danilfilm.github.io/upload/main'
+ upload.target='_blank';upload.rel='noopener noreferrer';upload.hidden=true
+ backup.append(node('p','hint','Войдите в GitHub с правом записи. Скачайте файл и сразу загрузите его в корень main под именем index.html. Перед подтверждением сверьте изменения. Если сайт уже меняли, не заменяйте файл.'),download,upload)
+ download.onclick=async()=>{
+   if(busy)return
+   download.disabled=true;upload.hidden=true
+   try{
+     const html=await exportSite(version,structuredClone(values))
+     if(!dialog.open||!download.isConnected)return
+     downloadFile('index.html',html,'text/html')
+     upload.hidden=false
+   }catch(e){status.textContent=e.message}
+   finally{download.disabled=false}
+ }
  const status=node('p','error');status.setAttribute('role','alert')
- body.append(list,a,node('p','hint','Владелец — danilfilm. В Only select repositories выберите только danilfilm.github.io. Для Contents укажите Read and write. Токен передаётся только GitHub и не сохраняется редактором.'),label,input,status,go)
+ body.append(list,a,settings,node('p','hint','Владелец — danilfilm. В Only select repositories выберите только danilfilm.github.io. Для Contents укажите Read and write. Токен передаётся только GitHub и не сохраняется редактором.'),label,input,check,status,go,backup)
  dialog.addEventListener('close',()=>{input.value=''},{once:true})
+ check.onclick=async()=>{
+   if(busy)return
+   if(!/^github_pat_[\w]+$/.test(input.value.trim())){status.textContent='Вставьте fine-grained token GitHub.';input.focus();return}
+   const token=input.value.trim()
+   check.disabled=go.disabled=true
+   status.className='hint';status.textContent='Проверяем чтение без публикации…'
+   try{status.textContent=await checkAccess(version,token)}
+   catch(e){status.className='error';status.textContent=e instanceof TypeError?'Нет ответа от GitHub. Проверьте соединение.':e.message}
+   finally{check.disabled=go.disabled=false}
+ }
  go.onclick=async()=>{
+   status.className='error'
    if(busy)return
    if(!/^github_pat_[\w]+$/.test(input.value.trim())){status.textContent='Нужен fine-grained token с префиксом github_pat_';input.focus();return}
    const old=version,sent=structuredClone(values)
    const token=input.value.trim()
    input.value=''
-   go.disabled=busy=true;forms.inert=true;stats()
+   check.disabled=go.disabled=busy=true;forms.inert=true;stats()
    status.textContent='Проверяем версию и отправляем изменения…'
    try{
      const res=await publish(old,sent,token)
@@ -318,7 +351,7 @@ function save(){
      if(!dialog.open)msg(e)
      else status.textContent=e instanceof TypeError?'Нет ответа от GitHub. Проверьте репозиторий перед повтором.':e.message
    }finally{
-     go.disabled=busy=false;forms.inert=false;stats()
+     check.disabled=go.disabled=busy=false;forms.inert=false;stats()
    }
  }
 }
@@ -349,6 +382,73 @@ function search(onlyChanges){
    if(!out.children.length)out.append(node('p','','Совпадений нет. Попробуйте другое слово.'))
  }
  input.oninput=run;run();input.focus()
+}
+function downloadFile(name,data,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}))
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+// Import only changed fields. Structure, unrecognised keys and editor state
+// never come from the file. Preserve in-progress work in this browser.
+function draftsMenu(){
+ const body=modal('Черновики текстов')
+ const load=node('input');load.type='file';load.accept='.json,application/json';load.id='copyFile'
+ const label=node('label','','Открыть файл с текстами RU и EN');label.htmlFor=load.id
+ const notice=node('p','hint','Файл JSON обрабатывается в этом браузере. Структура страницы не меняется. Поля с вашими правками останутся как есть.')
+ const status=node('p','hint');status.setAttribute('role','status')
+ const apply=node('button','accent','Применить к черновику');apply.hidden=true
+ const download=node('button','checkAccess','Скачать правки текстов')
+ const editable=f=>Object.hasOwn(site.original,f.key)&&!['url','email','image'].includes(f.kind)
+ const changed=fields.filter(f=>editable(f)&&!same(values[f.key],saved[f.key]))
+ download.disabled=!changed.length||changed.some(f=>values[f.key].pending||values[f.key].failed)
+ download.onclick=()=>{
+   const edits={}
+   const errors=site.validate(values)
+   for(const {key} of changed){
+     if(Object.keys(errors).some(k=>k.startsWith(key+'.'))){status.textContent='Исправьте ошибки в текстах перед выгрузкой.';return}
+     edits[key]=values[key]
+   }
+   downloadFile('DanilFilm-RU-EN.json',JSON.stringify({format:'danil-film-copy-v1',version,edits},null,2),'application/json')
+ }
+ body.append(notice,label,load,status,apply,download,node('p','hint','В файл входят правки основных текстов и выбор примеров работ. Контакты для связи, ссылки, новые блоки и порядок разделов не переносятся.'))
+ load.onchange=async()=>{
+   apply.hidden=true;status.textContent=''
+   const file=load.files[0]
+   if(!file)return
+   try{
+     if(file.size>700000)throw Error('Файл слишком большой.')
+     const {format,version:base,edits}=JSON.parse(await file.text())
+     if(file!==load.files[0])return
+     if(format!=='danil-film-copy-v1'||!edits||typeof edits!=='object'||Array.isArray(edits))throw Error('Выберите файл текстов Danil Film.')
+     if(base!==version)throw Error('Этот файл относится к другой версии сайта. Текущий черновик не изменён.')
+     const update={},candidate=structuredClone(values)
+     let skipped=0
+     for(const [key,record] of Object.entries(edits)){
+       const f=find(key)
+       if(!f||!editable(f)||!record)throw Error('Файл содержит неподдерживаемые поля.')
+       if(!same(values[key],saved[key])){skipped++;continue}
+       const item={}
+       for(const locale of Object.keys(site.original[key])){
+         if(typeof record[locale]!=='string')throw Error('Неполный текст в поле «'+f.label+'».')
+         item[locale]=record[locale]
+       }
+       if(record.manual===true&&item.en)item.manual=true
+       if(!same(item,saved[key]))candidate[key]=update[key]=item
+     }
+     const errors=site.validate(candidate)
+     for(const [code,reason] of Object.entries(errors))if(Object.hasOwn(update,code.split('.')[0]))throw Error(reason)
+     const count=Object.keys(update).length
+     status.textContent='Полей к обновлению — '+count+'. '+(skipped?'Оставляем ваши правки в '+skipped+' полях. ':'')+'Публикации не будет.'
+     apply.hidden=!count
+     apply.onclick=()=>{
+       snapshot('',true)
+       for(const [key,v] of Object.entries(update))if(same(values[key],saved[key]))values[key]=v
+       dialog.close();feedback={};structure=false;rebind('home');draft();schedule(0)
+     }
+   }catch(e){status.textContent=e instanceof SyntaxError?'Не удалось прочитать JSON.':e.message}
+ }
 }
 async function historyMenu(){
  const body=modal('История версий')
@@ -503,7 +603,7 @@ async function start(){
   $('#sections').onchange=e=>{structure=false;setSection(e.target.value)}
   $('#structure').onclick=openTree;$('#content').onclick=()=>{structure=false;setSection(section)}
   $('#undo').onclick=()=>restore(stack,future);$('#redo').onclick=()=>restore(future,stack)
-  $('#save').onclick=save;$('#close').onclick=()=>dialog.close();$('#history').onclick=historyMenu
+  $('#save').onclick=save;$('#close').onclick=()=>dialog.close();$('#history').onclick=historyMenu;$('#drafts').onclick=draftsMenu
   $('#changes').onclick=()=>search(true);$('#search').onclick=()=>search(false)
   for(const b of $$('#langs button'))b.onclick=()=>language(b.dataset.lang)
   for(const b of $$('#devices button'))b.onclick=()=>{
