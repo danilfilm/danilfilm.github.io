@@ -1,4 +1,4 @@
-import {Portfolio} from './compiler.js'
+import {Portfolio} from './compiler.js?v=blocks1'
 const repo='https://api.github.com/repos/danilfilm/danilfilm.github.io'
 const file='/contents/index.html'
 const github=async(path,token,content)=>{
@@ -52,6 +52,6 @@ export async function publish(revision,values,token){
  const current=await site.read(unpack(record))
  if(current.revision!==revision)throw Error('Сайт уже изменён на другом устройстве. Скопируйте свои правки и обновите страницу.')
  const html=site.html(values)
- const result=await github(file,token,{branch:'main',message:'Danil Film editor: update portfolio copy',sha:record.sha,content:pack(html)})
+ const result=await github(file,token,{branch:'main',message:'Danil Film editor: update portfolio',sha:record.sha,content:pack(html)})
  return {...await site.read(html),commit:result.commit.sha}
 }

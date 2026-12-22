@@ -1,3 +1,4 @@
+import {schema,buildTemplate,config} from './blocks.js'
 // Only the trusted layout from this deployment is executable. Text stays data.
 const esc = s => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const json = v => JSON.stringify(v).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026')
@@ -11,10 +12,12 @@ export class Portfolio {
    this.original=layout.values
    this.cache=new Map()
  }
+ schema(values){return schema(this.layout,values)}
  validate(values){
+   const {fields,defaults}=this.schema(values)
    const errors={}
-   for(const f of this.layout.fields){
-     for(const l of Object.keys(this.original[f.key])){
+   for(const f of fields){
+     for(const l of Object.keys(defaults[f.key])){
        const s=values?.[f.key]?.[l]
        if(typeof s!=='string')throw Error('Файл сайта несовместим с этой версией редактора.')
        let err
@@ -25,6 +28,7 @@ export class Portfolio {
          if(bad)err='В шрифте нет символа '+bad
          if(s.length>32)err='Максимум 32 знака в части заголовка.'
        }else if(f.kind==='url'&&!/^https:\/\/[a-zA-Z0-9.-]+(\/[^\s"<>]*)?$/.test(s))err='Введите ссылку с https://'
+       else if(f.kind==='image'&&!Object.hasOwn(this.layout.data.photos,s))err='Выберите кадр.'
        else if(f.kind==='email'&&!/^[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}$/.test(s))err='Проверьте почту.'
        else if(f.kind==='project'&&!this.layout.projects.map(String).includes(s))err='Выберите проект.'
        else if(f.kind==='year'&&!/^\d{4}$/.test(s))err='Введите год из четырёх цифр.'
@@ -57,9 +61,9 @@ export class Portfolio {
    return d
  }
  render(values){
-   const v=structuredClone(values),errors=this.validate(v)
+   const v=structuredClone(values),errors=this.validate(v),{defaults}=this.schema(v)
    for(const code of Object.keys(errors)){
-     const [key,l]=code.split('.');v[key][l]=this.original[key][l]
+     const [key,l]=code.split('.');v[key][l]=defaults[key][l]
    }
    const paths={},titles={},parts={},actions={}
    for(const l of ['ru','en']){
@@ -77,7 +81,7 @@ export class Portfolio {
        paths[box[0]]=changed?this.outline((j<4?texts:mobile)[n],box):this.layout.paths[box[0]]
      })
    }
-   for(const [key,translations] of Object.entries(this.original)){
+   for(const [key,translations] of Object.entries(defaults)){
      for(const lang of Object.keys(translations)){
        const code=lang==='both'?key:key+'.'+lang
        const raw=esc(v[key][lang])
@@ -98,20 +102,23 @@ export class Portfolio {
      data.films[i]=[...pair(key),...pair(key+'role'),...pair(key+'type'),data.films[i][6]]
      if(data.links[i])data.links[i]=[v[key+'url'].both,...pair(key+'link')]
    }
-   return {parts,paths,films:data.films,links:data.links,titles,actions,errors,data}
+   return {v,parts,paths,films:data.films,links:data.links,titles,actions,errors,data}
  }
  html(values,preview=false){
-   const {parts,paths,titles,actions,errors,data}=this.render(values)
-   if(Object.keys(errors).length)throw Error('Исправьте ошибки перед публикацией.')
+   const {v,parts,paths,titles,actions,errors,data}=this.render(values)
+   if(preview)values=v
+   const template=buildTemplate(this.layout.template,config(values),data)
+   if(!preview&&Object.keys(errors).length)throw Error('Исправьте ошибки перед публикацией.')
    const pair=k=>json([values[k].en,values[k].ru])
    const specific={title:esc(values.title.ru),description:esc(values.description.ru),pageTitle:pair('title'),
      pageDescription:pair('description'),data:json(data),hook:preview?this.layout.hook:'',
      sr:['en','ru'].map(l=>'<span class="'+l+'">'+esc(titles[l])+'</span>').join('')}
-   let html=this.layout.template.replace(/@@([\w:.]+)@@/g,(_,name)=>{
+   let html=template.replace(/@@([\w:.]+)@@/g,(_,name)=>{
      const [kind,key]=name.split(':')
      const attr=(k,v)=>preview?' data-'+k+'="'+v+'"':''
      if(kind==='path')return attr('path',key)+attr('hero','hero'+([313,319,328,335].reduce((r,i)=>+key>=i?+key-i:r,0)))+' d="'+paths[key]+'"'
      if(kind==='action')return 'data-play="'+actions[key]+'"'+attr('action',key)
+     if(kind==='image')return esc(values[key].both)
      if(kind==='href')return 'href="'+(key==='email'?'mailto:':'')+esc(values[key].both)+'"'+attr('href',key)
      if(kind==='slot'){
        const lang=key.split('.')[1]

@@ -1,8 +1,11 @@
-import {initialize,site,previous as priorVersions,historic,publish} from './publish.js'
+import {initial,types,optional,config,middle,lists,same} from './blocks.js'
+import {initialize,site,previous as priorVersions,historic,publish} from './publish.js?v=blocks1'
 import {translate} from './translate.js'
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const icons={
+  up:'M6 14l6-6 6 6',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  copy:'M8 8h12v13H8zM15 5V3H4v13h1',plus:'M12 4v16M6 12h12',
   undo:'M9 5 4 10l5 5 M4 10h10a6 6 0 0 1 0 12h-2',
   redo:'M15 5l5 5-5 5 M20 10H10a6 6 0 0 0 0 12h2',
   history:'M3 4v6h6 M3.5 10a9 9 0 1 1 1 7 M12 7v5l3 2',
@@ -24,11 +27,14 @@ const node=(tag,cls='',text='')=>{let e=document.createElement(tag);e.className=
 const locale=(k,l=lang)=>values[k].both!==undefined?'both':l
 const val=(k,l=lang)=>values[k][locale(k,l)]
 const find=k=>fields.find(f=>f.key===k)
-const active=()=>fields.filter(f=>f.section===section)
-const dirty=(k,l)=>values[k][l]!==saved[k][l]||(l==='en'&&!!values[k].manual!==!!saved[k].manual)
+let defaults={},structure=false,expanded='',frameSpec=''
+const fallback=k=>saved[k]||defaults[k]
+const active=()=>visibleFields(section)
+const dirty=(k,l)=>values[k][l]!==fallback(k)[l]||(l==='en'&&!!values[k].manual!==!!fallback(k).manual)
 function changes(){
  const list=[]
- for(const f of fields)for(const l of Object.keys(site.original[f.key]))if(dirty(f.key,l))list.push({...f,l})
+ for(const f of fields)for(const l of Object.keys(defaults[f.key]))if(dirty(f.key,l))list.push({...f,l})
+ if(!same(config(saved),config(values)))list.unshift({structure:true})
  return list
 }
 function error(msg=''){
@@ -43,7 +49,7 @@ function stats(){
  $('.status').classList.toggle('dirty',!!n)
  $('#changes').textContent=n?'Изменения ('+n+')':'Изменения'
  $('#changes').disabled=!n
- $('#count').textContent='Раздел '+(Object.keys(names).indexOf(section)+1)+' из '+Object.keys(names).length
+ $('#count').textContent=structure?'Блоков на сайте · '+(config(values).order.length+2):'Раздел '+($('#sections').selectedIndex+1)+' из '+$('#sections').length
  $('#save').disabled=!n||busy||fields.some(f=>values[f.key].pending)
  $('#undo').disabled=!stack.length||busy
  $('#redo').disabled=!future.length||busy
@@ -59,7 +65,7 @@ function draft(){
 }
 function mark(f){
  const k=f.key,l=locale(k),box=$('#row-'+k)
- if(!box)return
+ if(!box||structure)return
  const status=box.querySelector('.mt')
  if(status){
    const value=values[k]
@@ -92,13 +98,19 @@ function edit(f,text,force=false){
  snapshot(k,force);values[k][locale(k)]=text
  const v=values[k]
  if(locale(k)==='ru'){
-   if(!dirty(k,'ru')&&!v.manual){Object.assign(v,saved[k]);delete v.pending;delete v.failed}
+   if(!dirty(k,'ru')&&!v.manual){Object.assign(v,fallback(k));delete v.pending;delete v.failed}
    else if(v.ru.trim()&&!v.manual)begin(k)
    else {delete v.pending;delete v.failed}
  }else if(locale(k)==='en'){
    delete v.pending;delete v.failed
-   if(force&&!dirty(k,'ru')){if(saved[k].manual)v.manual=true;else delete v.manual}
+   if(force&&!dirty(k,'ru')){if(fallback(k).manual)v.manual=true;else delete v.manual}
    else v.manual=true
+ }
+ if(k.endsWith('Title')&&f.section.startsWith('extra')){
+   names[f.section]=v.ru.trim()||types[config(values).extra[f.section]]
+   const option=$('#sections option[value="'+f.section+'"]')
+   if(option)option.textContent=names[f.section]
+   $('#current').textContent=names[f.section]
  }
  mark(f);draft();stats();schedule()
 }
@@ -107,7 +119,7 @@ function restore(from,to){
  const item=from.pop()
  to.push({key:item.key,lang,section,values})
  values=item.values;lang=item.lang;editTime=0;feedback={}
- resume();setSection(item.section,item.key);draft();schedule(0)
+ rebind(item.section,item.key);draft();schedule(0)
 }
 function createField(f){
  const k=f.key
@@ -120,10 +132,13 @@ function createField(f){
  }
  const reset=node('button','reset','Вернуть')
  reset.title='Вернуть сохранённый текст'
- reset.onclick=e=>{e.preventDefault();edit(f,saved[k][locale(k)],true);input.value=val(k);input.focus()}
+ reset.onclick=e=>{e.preventDefault();edit(f,fallback(k)[locale(k)],true);input.value=val(k);if(f.kind==='image')input.dispatchEvent(new Event('input'));input.focus()}
  label.append(reset)
  let input
- if(f.kind==='project'){
+ if(f.kind==='image'){
+   input=node('select')
+   Object.keys(site.layout.data.photos).forEach((id,i)=>input.append(new Option('Кадр '+(i+1)+' · '+id,id)))
+ }else if(f.kind==='project'){
    input=node('select')
    for(const id of projects)input.append(new Option(val('film'+id),id))
  }else if(['split','long'].includes(f.kind)){
@@ -137,15 +152,38 @@ function createField(f){
  input.oninput=()=>edit(f,input.value)
  input.onfocus=()=>{focusKey=k;move(f)}
  const note=node('div','error');note.id='error-'+k
- box.append(label,input,note);if(locale(k)!=='both')box.append(node('div','mt'))
+ box.append(label,input,note)
+ if(f.kind==='image'){
+   const grid=node('div','stills')
+   Object.entries(site.layout.data.photos).forEach(([id,src],i)=>{
+     const btn=node('button'),img=node('img')
+     img.alt='Кадр '+(i+1);img.src='../'+src;img.loading='lazy'
+     btn.append(img);btn.setAttribute('aria-pressed',String(id===input.value))
+     btn.onclick=()=>{input.value=id;input.dispatchEvent(new Event('input'))}
+     grid.append(btn)
+   })
+   input.addEventListener('input',()=>{for(const [i,b] of [...grid.children].entries())b.setAttribute('aria-pressed',String(i===input.selectedIndex))})
+   box.append(grid)
+ }
+ if(locale(k)!=='both')box.append(node('div','mt'))
  return box
 }
 function setSection(s,key='',scroll=0){
  section=s;focusKey=key
- $('#num').textContent=String(Object.keys(names).indexOf(s)+1).padStart(2,'0')
+ if(!names[s])s=section='home'
+ $('#num').textContent=String([...$('#sections').options].findIndex(x=>x.value===s)+1).padStart(2,'0')
  $('#current').textContent=names[s];$('#sections').value=s
  for(const el of $$('#langs button'))el.setAttribute('aria-pressed',el.dataset.lang===lang)
  forms.replaceChildren()
+ $('#structure').setAttribute('aria-pressed',String(structure))
+ $('#content').setAttribute('aria-pressed',String(!structure))
+ $('#auto').hidden=structure
+ if(structure){
+   renderTree()
+   forms.scrollTop=scroll;stats()
+   if(ready){frame.contentWindow.liveEditor.setLang(lang);move(active()[0])}
+   return
+ }
  let group,body
  for(const f of active()){
    if(group!==f.group){
@@ -174,9 +212,20 @@ function toggle(show){
  if(show)requestAnimationFrame(()=>{size();move(find(focusKey)||active()[0])})
 }
 function locate(f,l=lang){
+ structure=false
  if(dialog.open)dialog.close()
  if(l!=='both')lang=l
  if(mobile.matches)toggle(false)
+ if(!$('#sections option[value="'+f.section+'"]')||!visibleFields(f.section).some(row=>row.key===f.key)){
+   const body=modal('Блок убран со страницы')
+   body.append(node('p','','Чтобы исправить поле «'+f.label+'», верните блок или включите его показ.'))
+   result(body,'Структура сайта','Открыть блоки',openTree)
+   const code=f.key
+   if(fallback(code))result(body,'Сбросить изменения поля',f.label,()=>{
+     dialog.close();snapshot('',true);values[code]=structuredClone(fallback(code));draft();rebind(section);schedule(0)
+   })
+   return
+ }
  setSection(f.section,f.key)
 }
 function language(l){
@@ -217,7 +266,7 @@ function begin(k){
  },550))
 }
 function resume(){
- for(const [k,v] of Object.entries(values))if(v.pending)begin(k)
+ for(const f of fields)if(values[f.key].pending)begin(f.key)
 }
 function save(){
  if(busy||!changes().length||Object.values(values).some(v=>v.pending))return
@@ -228,8 +277,10 @@ function save(){
  const body=modal('Опубликовать на GitHub')
  body.append(node('p','','Сайт обновится для всех посетителей. Проверьте перевод. Обе версии попадут в main одним коммитом.'))
  const list=node('details')
+ if(!same(config(values),config(saved)))list.open=true
  list.append(node('summary','','Изменения ('+changes().length+')'))
- for(const {key,l,label,section} of changes()){
+ for(const {key,l,label,section,structure:tree} of changes()){
+   if(tree){result(list,'Структура сайта',summary(),openTree);continue}
    const text=val(key,l)
    result(list,names[section]+' · '+label+' · '+l.toUpperCase(),text,()=>locate(find(key),l))
  }
@@ -290,6 +341,7 @@ function search(onlyChanges){
    const q=input.value.toLowerCase().trim();out.replaceChildren()
    const list=onlyChanges?changes():fields.map(f=>({...f,l:locale(f.key)}))
    for(const f of list){
+     if(f.structure){if(('блоки '+summary()).toLowerCase().includes(q))result(out,'Структура сайта',summary(),openTree);continue}
      const path=names[f.section]+' / '+f.group+' / '+f.label+' · '+(f.l==='both'?'RU + EN':f.l.toUpperCase())
      const text=f.kind==='project'?val('film'+val(f.key)):val(f.key,f.l)
      if((path+' '+text).toLowerCase().includes(q))result(out,path,text,()=>locate(f,f.l))
@@ -310,7 +362,7 @@ async function historyMenu(){
  for(const item of versions)result(body,'Открыть как черновик',item.date?new Date(item.date).toLocaleString('ru-RU'):'Исходные тексты',async()=>{
    try{
     const old=await historic(item.id)
-    snapshot('',true);values=old;feedback={};dialog.close();setSection(section);draft();schedule(0)
+    snapshot('',true);values=old;feedback={};dialog.close();rebind(section);draft();schedule(0)
    }catch(e){dialog.close();msg(e)}
  })
 }
@@ -334,13 +386,14 @@ function move(f){
  if(t==='menu'&&!menu.open)menu.showModal()
  const dest=t==='footer'?'contact':({nav:'home',seo:'home'}[section]||section)
  const anchor=doc.getElementById(dest)
+ if(!anchor||!api)return
  let target=null
  if(t.startsWith('film')){
-   if(section==='work')api.jumpFilm(id)
-   else api.jumpNote([10,12,0,11,9].indexOf(id))
- }else if(t.startsWith('note'))api.jumpNote(id)
- else if(t.startsWith('service'))target=doc.querySelectorAll('.services button')[id]
- else if(t.startsWith('credit'))target=doc.querySelectorAll('.credit')[id]
+   if(section==='work'&&config(values).work.includes(site.layout.data.order.indexOf(id)))api.jumpFilm(id)
+   else api.jumpNote(config(values).notes.indexOf([10,12,0,11,9].indexOf(id)))
+ }else if(t.startsWith('note'))api.jumpNote(config(values).notes.indexOf(id))
+ else if(t.startsWith('service'))target=doc.querySelectorAll('.services button')[config(values).services.indexOf(id)]
+ else if(t.startsWith('credit'))target=doc.querySelectorAll('.credit')[config(values).credits.indexOf(id)]
  else if(t==='tools')target=doc.querySelector('.tools')
  const scroll=()=>anchor.scrollIntoView({behavior:'instant',block:'start'})
  if(section==='process'){
@@ -372,6 +425,12 @@ function patch(data){
        wrapper.innerHTML=data.parts[k]
        el.replaceChildren(...wrapper.textContent.split(/(\s+)/).map(word=>word.trim()?node('span','rise',word):word))
      }else el.innerHTML=data.parts[k]
+   }
+ }
+ for(const img of doc.querySelectorAll('.df-extra img')){
+   const id=val(img.closest('section').id+'Image')
+   if(site.layout.data.photos[id]&&img.dataset.frame!==id){
+     img.dataset.frame=id;img.src=site.layout.data.photos[id]
    }
  }
  previous=data.parts
@@ -439,10 +498,10 @@ async function start(){
   values=structuredClone(saved)
   try{
     const draft=JSON.parse(localStorage.getItem(storeKey)||'null')
-    if(draft?.version===version&&Object.keys(draft.values).length===fields.length)values=draft.values
+    if(draft?.version===version){site.validate(draft.values);values=draft.values}
   }catch{canStore=false}
-  for(const [key,name] of Object.entries(names))$('#sections').append(new Option(name,key))
-  $('#sections').onchange=e=>setSection(e.target.value)
+  $('#sections').onchange=e=>{structure=false;setSection(e.target.value)}
+  $('#structure').onclick=openTree;$('#content').onclick=()=>{structure=false;setSection(section)}
   $('#undo').onclick=()=>restore(stack,future);$('#redo').onclick=()=>restore(future,stack)
   $('#save').onclick=save;$('#close').onclick=()=>dialog.close();$('#history').onclick=historyMenu
   $('#changes').onclick=()=>search(true);$('#search').onclick=()=>search(false)
@@ -456,9 +515,220 @@ async function start(){
   new ResizeObserver(size).observe($('#canvas'))
   document.addEventListener('keydown',shortcuts)
   window.addEventListener('beforeunload',event=>{if(busy||(!canStore&&changes().length)){event.preventDefault();event.returnValue=true}})
-  resume();setSection('home');size()
-  frame.onload=attach
-  frame.srcdoc=site.html(saved,true)
+  size();frame.onload=attach;rebind('home')
  }catch(e){msg(e)}
 }
+const groups={work:'Работы',services:'Услуги',notes:'Фотоистории',credits:'Проекты',tools:'Инструменты'}
+const parent=k=>['tools','credits'].includes(k)?'about':k
+const parts={home:['figures','snippet'],contact:['ticker','watch'],about:['credits','tools']}
+const itemKey=(k,i)=>({work:'film'+site.layout.data.order[i],notes:'t386_'+(2*i+1),services:'t382_'+(2*i),credits:'t393_'+(3*i+1),tools:'tool'+i})[k]
+const itemTitle=(k,i)=>val(itemKey(k,i))||groups[k]
+function visibleFields(s){
+ const b=config(values),all=fields.filter(f=>f.section===s)
+ const byTarget=t=>all.filter(f=>f.target===t)
+ const items=(k,prefix)=>b[k].flatMap(i=>byTarget(prefix+i))
+ if(s==='work')return [...byTarget(''),...b.work.flatMap(i=>byTarget(itemKey(s,i)))]
+ if(s==='services')return [...byTarget(''),...items(s,'service')]
+ if(s==='notes')return [...byTarget(''),...items(s,'note'),...b.notes.flatMap(i=>byTarget('film'+[10,12,0,11,9][i]))]
+ if(s==='about'){
+   const tools=byTarget('tools')
+   return [...byTarget('').filter(f=>!b.off.includes('credits')||f.key!=='t393_0'),
+     ...b.off.includes('credits')?[]:items('credits','credit'),
+     ...b.off.includes('tools')?[]:[...tools.slice(0,2),...b.tools.flatMap(i=>tools.slice(2+2*i,4+2*i)),...tools.slice(-1)]]
+ }
+ return all.filter(f=>!(b.off.includes('ticker')&&f.key.startsWith('t396_'))&&
+   !(b.off.includes('snippet')&&/^(teaser|t349_)/.test(f.key))&&
+   !(b.off.includes('figures')&&/^(count[12]|t346_)/.test(f.key))&&
+   !(b.off.includes('watch')&&f.key.startsWith('t399_')))
+}
+function rebind(s,key='',scroll=0){
+ const b=config(values)
+ ;({fields,defaults}=site.schema(values))
+ for(const k of Object.keys(names))if(k.startsWith('extra'))delete names[k]
+ for(const id of Object.keys(b.extra))names[id]=values[id+'Title'].ru.trim()||types[b.extra[id]]
+ const keys=['home',...b.order,'contact','nav','seo']
+ $('#sections').replaceChildren(...keys.map(k=>new Option(names[k],k)))
+ const spec=JSON.stringify(b)
+ if(spec!==frameSpec){
+   ready=false;previous={};seq++
+   frame.srcdoc=site.html(values,true)
+   frameSpec=spec
+ }
+ resume()
+ setSection(keys.includes(s)?s:'home',key,scroll)
+}
+function summary(){
+ const a=config(saved),b=config(values),lines=[]
+ if(!same(a.order,b.order)){
+   const gone=a.order.filter(id=>!b.order.includes(id))
+   if(gone.length)lines.push('Удалено — '+gone.map(id=>names[id]||saved[id+'Title']?.ru).join(', '))
+   lines.push(['home',...b.order,'contact'].map(id=>names[id]).join(' → '))
+ }
+ if(!same(a.off,b.off))for(const [k,v] of Object.entries(optional))if(a.off.includes(k)!==b.off.includes(k))lines.push(v+(b.off.includes(k)?' — скрыто':' — показано'))
+ for(const [k,label] of Object.entries(groups)){
+   if(!same(a[k],b[k]))lines.push(label+' — '+b[k].map(i=>itemTitle(k,i)).join(', '))
+ }
+ return lines.join(' · ')||'Изменения в корзине'
+}
+function openTree(){
+ if(dialog.open)dialog.close()
+ if(mobile.matches)toggle(false)
+ structure=true;expanded=''
+ setSection(section)
+}
+function change(fn,s=section,edit=false){
+ if(busy)return
+ const before=structuredClone(values),scroll=forms.scrollTop
+ snapshot('',true)
+ try{
+   const b=structuredClone(config(values))
+   fn(b)
+   if(same(b,initial))delete values.$blocks
+   else values.$blocks=b
+   if(edit)structure=false
+   feedback={};rebind(s,'',edit?0:scroll);draft();schedule(0)
+ }catch(e){
+   values=before;stack.pop();rebind(section);msg(e)
+ }
+}
+function createBlock(type,source){
+ const b=config(values)
+ let i=1
+ while(b.extra['extra'+i])i++
+ const id='extra'+i
+ if(dialog.open)dialog.close()
+ change(next=>{
+   next.extra[id]=type
+   const at=next.order.indexOf(source||section)
+   next.order.splice(at===-1?next.order.length:at+1,0,id)
+   const {fields,defaults}=site.schema({...values,$blocks:next})
+   for(const f of fields.filter(f=>f.section===id)){
+     values[f.key]=structuredClone(source?values[f.key.replace(id,source)]:defaults[f.key])
+     if(!source&&f.kind==='url'&&!site.validate(values)['telegram.both'])values[f.key].both=values.telegram.both
+   }
+ },id,true)
+ $('#in-'+id+'Title')?.select()
+}
+function chooseBlock(){
+ const body=modal('Добавить блок')
+ const b=config(values)
+ body.append(node('p','',b.order.includes(section)?'Новый блок появится после раздела «'+names[section]+'».':'Новый блок появится перед контактами.'))
+ const hint={text:'Заголовок и описание',photo:'Кадр из портфолио, заголовок и описание',cta:'Заголовок, описание и ссылка'}
+ for(const [type,label] of Object.entries(types))result(body,label,hint[type],()=>createBlock(type))
+}
+function control(title,shape,fn){
+ const b=node('button','ctrl')
+ b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(shape)
+ b.onclick=fn
+ return b
+}
+function row(title,fn){
+ const el=node('div','treeRow')
+ const label=node('button','treeName',title)
+ label.title=title;label.onclick=fn
+ el.append(label)
+ return el
+}
+function controls(el,k,id){
+ const b=config(values),ids=b[k],index=ids.indexOf(id),name=el.querySelector('.treeName').title
+ for(const d of [-1,1]){
+   const label=d<0?'Выше':'Ниже'
+   const btn=control(label+' · '+name,d<0?'up':'down',()=>{
+     change(next=>{const a=next[k];a.splice(index,1);a.splice(index+d,0,id)},k==='order'?id:parent(k))
+     const target=[...forms.querySelectorAll('button')].find(x=>x.title===label+' · '+name)
+     if(target)(target.disabled?target.parentNode.firstChild:target).focus({preventScroll:true})
+     target?.scrollIntoView({block:'nearest'})
+   })
+   btn.disabled=index+d<0||index+d>=ids.length;el.append(btn)
+ }
+ if(k==='order'&&b.extra[id]&&Object.keys(b.extra).length<30)el.append(control('Дублировать · '+name,'copy',()=>createBlock(b.extra[id],id)))
+ const del=control('Удалить · '+name,'trash',()=>{
+   const dest=k==='order'?(ids[index+1]||ids[index-1]||'home'):parent(k)
+   change(next=>next[k].splice(index,1),dest)
+ })
+ del.classList.add('delete')
+ if(ids.length===1&&k!=='order'){del.disabled=true;del.title='Последний элемент. Можно убрать весь раздел.'}
+ el.append(del)
+}
+function renderTree(){
+ const b=config(values),all=['home',...b.order,'contact']
+ const tree=node('div','tree'),head=node('div','treeHead')
+ const add=node('button','accent','＋ Добавить блок')
+ add.id='addBlock';add.onclick=chooseBlock
+ add.disabled=Object.keys(b.extra).length>=30
+ head.append(node('b','','Порядок на сайте'),add)
+ tree.append(head)
+ for(const [index,id] of all.entries()){
+   const sub=Object.keys(lists).filter(k=>parent(k)===id)
+   const inner=sub.length||parts[id]
+   const title=names[id]
+   const line=row(title,()=>{structure=false;setSection(id)})
+   line.dataset.block=id
+   line.classList.toggle('current',section===id)
+   line.firstChild.prepend(node('span','idx',String(index+1).padStart(2,'0')))
+   if(inner){
+     const toggle=control('Состав · '+title,expanded===id?'up':'down',()=>{
+       expanded=expanded===id?'':id;setSection(id,'',forms.scrollTop)
+       forms.querySelector('[data-block="'+id+'"] .branch')?.focus({preventScroll:true})
+     })
+     toggle.classList.add('branch');toggle.setAttribute('aria-expanded',String(expanded===id))
+     line.prepend(toggle)
+   }else line.classList.add('indent')
+   if(b.order.includes(id)){
+     controls(line,'order',id)
+   }else line.append(node('small','','Закреплён'))
+   tree.append(line)
+   if(expanded!==id||!inner)continue
+   const panel=node('div','treeSub')
+   for(const key of parts[id]||[]){
+     const off=b.off.includes(key)
+     const btn=node('button','switchRow',optional[key])
+     btn.append(node('span','',off?'Показать':'Скрыть'))
+     btn.setAttribute('aria-pressed',String(!off))
+     btn.onclick=()=>change(next=>{if(off)next.off.splice(next.off.indexOf(key),1);else next.off.push(key)},id)
+     panel.append(btn)
+   }
+   for(const k of sub){
+     if(b.off.includes(k))continue
+     panel.append(node('h3','',groups[k]+' · '+b[k].length))
+     for(const i of b[k]){
+       const child=row(itemTitle(k,i),()=>locate(find(itemKey(k,i))))
+       child.dataset.item=k+i;controls(child,k,i);panel.append(child)
+     }
+   }
+   tree.append(panel)
+ }
+ const bin=node('div','bin')
+ const removed=[...middle,...Object.keys(b.extra)].filter(id=>!b.order.includes(id))
+ function undo(label,k,id){
+   const btn=node('button','switchRow',label)
+   btn.append(node('span','','Вернуть'))
+   btn.onclick=()=>{
+     expanded=k==='order'?'':parent(k)
+     change(next=>{
+       const base=k==='order'?[...middle,...Object.keys(b.extra)]:lists[k]
+       const pos=next[k].findIndex(x=>base.indexOf(x)>base.indexOf(id))
+       next[k].splice(pos<0?next[k].length:pos,0,id)
+     },k==='order'?id:parent(k))
+   }
+   bin.append(btn)
+   if(k==='order'&&b.extra[id]){
+     const clear=node('button','clearExtra','Удалить из корзины')
+     clear.onclick=()=>change(next=>{
+       delete next.extra[id]
+       for(const f of fields.filter(f=>f.section===id))delete values[f.key]
+     })
+     bin.append(clear)
+   }
+ }
+ for(const id of removed)undo(names[id],'order',id)
+ for(const [k,ids] of Object.entries(lists))for(const i of ids)if(!b[k].includes(i))undo(groups[k]+' / '+itemTitle(k,i),k,i)
+ if(bin.children.length){
+   bin.prepend(node('h3','','Удалённые · '+bin.querySelectorAll('.switchRow').length))
+   tree.append(bin)
+ }
+ tree.append(node('p','hint','Название открывает текст. Стрелка слева раскрывает состав. Удалённые блоки исчезнут со страницы после публикации, но сохранятся в данных сайта для восстановления.'))
+ forms.append(tree)
+}
+
 start()

@@ -6,8 +6,8 @@
 <link rel="icon" href="data:,">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'self'">
 <title>Редактор · Danil Film</title>
-<link rel="stylesheet" href="admin.css">
-<script type="module" src="./admin.js"></script>
+<link rel="stylesheet" href="admin.css?v=blocks1">
+<script type="module" src="./admin.js?v=blocks1"></script>
 </head>
 <body>
 <header>
@@ -28,7 +28,7 @@
     <div class="section"><span id="num">01</span><strong id="current">Первый экран</strong><i data-icon="down"></i><select id="sections" aria-label="Раздел сайта"></select></div>
     <button id="search" data-icon="search" title="Поиск по текстам"></button>
   </div>
-  <div id="auto"><b>RU → EN</b><span id="translation" role="status">Автоперевод включён</span></div><div id="forms"></div>
+  <div class="modes"><button id="content" aria-pressed="true">Содержимое</button><button id="structure" aria-pressed="false">Блоки</button></div><div id="auto"><b>RU → EN</b><span id="translation" role="status">Автоперевод включён</span></div><div id="forms"></div>
   <footer><span id="count"></span><button id="changes" disabled>Изменения</button></footer>
 </aside>
 <section class="stage">
@@ -46,7 +46,7 @@
   <footer><span id="tip">Нажмите на текст в превью, чтобы найти его в редакторе</span><span class="local">GitHub Pages</span></footer>
 </section>
 </main>
-<nav id="mobile"><button aria-pressed="true">Текст</button><button aria-pressed="false">Предпросмотр</button></nav>
+<nav id="mobile"><button aria-pressed="true">Редактор</button><button aria-pressed="false">Предпросмотр</button></nav>
 <dialog id="dialog" aria-labelledby="modalName">
   <div class="bar"><h2 id="modalName"></h2><button id="close" title="Закрыть" data-icon="close"></button></div>
   <div id="body"></div>
