@@ -1,5 +1,5 @@
 import {initial,types,optional,config,middle,lists,same} from './blocks.js'
-import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=lines1'
+import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=editor2'
 import {translate} from './translate.js'
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
@@ -96,12 +96,13 @@ function edit(f,text,force=false){
  const k=f.key
  if(site.optional(k)&&!text.trim())text=''
  if(text===val(k))return
+ cancelTranslation(k)
  snapshot(k,force);values[k][locale(k)]=text
  const v=values[k]
  if(locale(k)==='ru'){
    if(!dirty(k,'ru')&&!v.manual){Object.assign(v,fallback(k));delete v.pending;delete v.failed}
    else if(!v.ru&&site.optional(k)&&!v.manual){
-     clearTimeout(debounce.get(k));delete v.pending;delete v.failed;v.en=''
+     delete v.pending;delete v.failed;v.en=''
    }else if(v.ru.trim()&&!v.manual)begin(k)
    else {delete v.pending;delete v.failed}
  }else if(locale(k)==='en'){
@@ -243,13 +244,20 @@ function showErrors(){
  locate(find(k),l)
 }
 const debounce=new Map()
+function cancelTranslation(k){
+ clearTimeout(debounce.get(k)?.timer)
+ debounce.delete(k)
+}
 function begin(k){
  const record=values[k],text=record.ru,oldEN=record.en
  delete record.manual;delete record.failed
  record.pending=true
- clearTimeout(debounce.get(k))
- const current=()=>values[k]===record&&record.pending&&record.ru===text&&!record.manual&&record.en===oldEN
- debounce.set(k,setTimeout(async()=>{
+ cancelTranslation(k)
+ const job={}
+ const ownsJob=()=>debounce.get(k)===job
+ const current=()=>ownsJob()&&values[k]===record&&record.pending&&record.ru===text&&!record.manual&&record.en===oldEN
+ debounce.set(k,job)
+ job.timer=setTimeout(async()=>{
    if(!current())return
    let timeout
    try{
@@ -262,12 +270,14 @@ function begin(k){
      record.failed=true
    }finally{
      clearTimeout(timeout)
+     if(!ownsJob())return
+     debounce.delete(k)
      if(values[k]===record&&record.ru===text){
        delete record.pending
        mark(find(k));draft();stats();schedule(0)
      }
    }
- },550))
+ },550)
 }
 function resume(){
  for(const f of fields)if(values[f.key].pending)begin(f.key)
@@ -606,8 +616,13 @@ async function start(){
   fields=state.fields;projects=state.projects;saved=state.values;version=state.revision;versions=state.history
   values=structuredClone(saved)
   try{
-    const draft=JSON.parse(localStorage.getItem(storeKey)||'null')
-    if(draft?.version===version){site.validate(draft.values);values=draft.values}
+    const stored=localStorage.getItem(storeKey)
+    const draft=JSON.parse(stored||'null')
+    if(draft&&await site.canResumeDraft(draft.version,version,saved)){
+      site.validate(draft.values);values=draft.values
+      if(draft.version!==version&&localStorage.getItem(storeKey)===stored)
+        localStorage.setItem(storeKey,JSON.stringify({version,values}))
+    }
   }catch{canStore=false}
   $('#sections').onchange=e=>{structure=false;setSection(e.target.value)}
   $('#structure').onclick=openTree;$('#content').onclick=()=>{structure=false;setSection(section)}

@@ -23,6 +23,10 @@ function omitEmptyLines(template,values){
  }
  return template
 }
+function storedCopy(html){
+ const stored=html.match(/<script type="application\/json" id="df-copy">([^<]+)<\/script>/)
+ return stored?JSON.parse(stored[1]):null
+}
 export class Portfolio {
  optional(key){return optionalLines.has(key)}
  constructor(layout,glyphs){
@@ -153,14 +157,22 @@ export class Portfolio {
    const state='<script type="application/json" id="df-copy">'+json(values)+'</script>'
    return html.replace('</body>',()=>state+'\n</body>')
  }
+ async canResumeDraft(previousRevision,currentRevision,saved){
+   if(previousRevision===currentRevision)return true
+   const expected=this.layout.draftCompatibility?.[previousRevision]
+   return typeof expected==='string'&&expected===await digest(JSON.stringify(saved))
+ }
+ readSnapshot(html){
+   const values=storedCopy(html)
+   if(!values||Object.keys(this.validate(values)).length)throw Error('Эта версия не содержит совместимого черновика.')
+   return values
+ }
  async read(html){
+   html=html.replaceAll('\r\n','\n')
    const revision=await digest(html)
    if(revision===this.layout.sha)return {values:structuredClone(this.original),revision}
-   const stored=html.match(/<script type="application\/json" id="df-copy">([^<]+)<\/script>/)
-   if(stored){
-     const values=JSON.parse(stored[1])
-     if(this.html(values)===html)return {values,revision}
-   }
+   const values=storedCopy(html)
+   if(values&&this.html(values)===html)return {values,revision}
    throw Error('Разметка сайта изменилась вне редактора. Публикация остановлена, чтобы сохранить правки.')
  }
 }
