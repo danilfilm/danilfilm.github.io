@@ -21,7 +21,7 @@ for(const el of $$('[data-icon]')){
 const names={home:'Первый экран',work:'Работы',process:'Процесс',services:'Услуги',notes:'Фотоистории',about:'Обо мне',contact:'Контакты',nav:'Меню и плеер',seo:'Название и поиск'}
 const frame=$('#preview'),forms=$('#forms'),dialog=$('#dialog'),mobile=matchMedia('(max-width:820px)')
 const storeKey='danil-film-cloud-v1', stack=[],future=[]
-let fields=[],projects=[],saved,values,version,versions=[],lang='ru',section='home',width=1440
+let fields=[],projects=[],saved,values,version,lang='ru',section='home',width=1440
 let feedback={},busy=false,stamp=0,timer,ready=false,focusKey='',seq=0,editTime=0,canStore=true
 const node=(tag,cls='',text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 const locale=(k,l=lang)=>values[k].both!==undefined?'both':l
@@ -466,18 +466,21 @@ function draftsMenu(){
 }
 async function historyMenu(){
  const body=modal('История версий')
- body.append(node('p','','Загрузка…'))
- try{versions=await priorVersions()}catch{versions=[]}
- if(!dialog.open||$('#modalName').textContent!=='История версий')return
- body.replaceChildren()
- versions.push({id:'base',date:null})
- body.append(node('p','','Выбранная версия откроется как черновик. Сохранённый сайт останется прежним до публикации.'))
- if(!versions.length)body.append(node('p','hint','Пока есть только исходная версия. После первого сохранения она появится здесь.'))
- for(const item of versions)result(body,'Открыть как черновик',item.date?new Date(item.date).toLocaleString('ru-RU'):'Исходные тексты',async()=>{
+ const intro=node('p','','Загрузка…')
+ body.append(intro)
+ const isOpen=()=>dialog.open&&intro.parentNode===body
+ const versions=await priorVersions().catch(()=>[])
+ if(!isOpen())return
+ intro.textContent='Выбранная версия откроется как черновик. Сохранённый сайт останется прежним до публикации.'
+ let latestRequest=0
+ for(const item of [...versions,{id:'base',date:null}])result(body,'Открыть как черновик',item.date?new Date(item.date).toLocaleString('ru-RU'):'Исходные тексты',async()=>{
+   const request=++latestRequest
+   const isCurrent=()=>isOpen()&&request===latestRequest
    try{
-    const old=await historic(item.id)
-    snapshot('',true);values=old;feedback={};dialog.close();rebind(section);draft();schedule(0)
-   }catch(e){dialog.close();msg(e)}
+     const old=await historic(item.id)
+     if(!isCurrent())return
+     snapshot('',true);values=old;feedback={};rebind(section);draft();schedule(0);dialog.close()
+   }catch(e){if(isCurrent()){dialog.close();msg(e)}}
  })
 }
 function size(){
@@ -613,7 +616,7 @@ function shortcuts(e){
 async function start(){
  try{
   const state=await initialize()
-  fields=state.fields;projects=state.projects;saved=state.values;version=state.revision;versions=state.history
+  fields=state.fields;projects=state.projects;saved=state.values;version=state.revision
   values=structuredClone(saved)
   try{
     const stored=localStorage.getItem(storeKey)
