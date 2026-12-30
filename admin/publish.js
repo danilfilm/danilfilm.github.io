@@ -1,4 +1,4 @@
-import {Portfolio} from './compiler.js?v=lines1'
+import {Portfolio} from './compiler.js?v=editor2'
 const repo='https://api.github.com/repos/danilfilm/danilfilm.github.io'
 const file='/contents/index.html'
 function denied(response,message,step){
@@ -75,11 +75,11 @@ export async function initialize(){
 }
 export async function previous(){
  const items=await github('/commits?path=index.html&sha=main&per_page=25')
- return items.filter(c=>c.commit.message.startsWith('Danil Film editor:')).slice(1).map(c=>({id:c.sha,date:c.commit.committer.date}))
+ return items.slice(1).filter(c=>c.commit.message.startsWith('Danil Film editor:')).map(c=>({id:c.sha,date:c.commit.committer.date}))
 }
 export async function historic(id){
  if(id==='base')return structuredClone(site.original)
- return (await site.read(unpack(await github(file+'?ref='+encodeURIComponent(id))))).values
+ return site.readSnapshot(unpack(await github(file+'?ref='+encodeURIComponent(id))))
 }
 async function currentRecord(revision,token){
  const record=await github(file+'?ref=main',token)

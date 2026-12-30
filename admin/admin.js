@@ -1,5 +1,5 @@
 import {initial,types,optional,config,middle,lists,same} from './blocks.js'
-import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=lines1'
+import {initialize,site,previous as priorVersions,historic,publish,checkAccess,exportSite} from './publish.js?v=editor2'
 import {translate} from './translate.js'
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
@@ -21,7 +21,7 @@ for(const el of $$('[data-icon]')){
 const names={home:'Первый экран',work:'Работы',process:'Процесс',services:'Услуги',notes:'Фотоистории',about:'Обо мне',contact:'Контакты',nav:'Меню и плеер',seo:'Название и поиск'}
 const frame=$('#preview'),forms=$('#forms'),dialog=$('#dialog'),mobile=matchMedia('(max-width:820px)')
 const storeKey='danil-film-cloud-v1', stack=[],future=[]
-let fields=[],projects=[],saved,values,version,versions=[],lang='ru',section='home',width=1440
+let fields=[],projects=[],saved,values,version,lang='ru',section='home',width=1440
 let feedback={},busy=false,stamp=0,timer,ready=false,focusKey='',seq=0,editTime=0,canStore=true
 const node=(tag,cls='',text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 const locale=(k,l=lang)=>values[k].both!==undefined?'both':l
@@ -96,12 +96,13 @@ function edit(f,text,force=false){
  const k=f.key
  if(site.optional(k)&&!text.trim())text=''
  if(text===val(k))return
+ cancelTranslation(k)
  snapshot(k,force);values[k][locale(k)]=text
  const v=values[k]
  if(locale(k)==='ru'){
    if(!dirty(k,'ru')&&!v.manual){Object.assign(v,fallback(k));delete v.pending;delete v.failed}
    else if(!v.ru&&site.optional(k)&&!v.manual){
-     clearTimeout(debounce.get(k));delete v.pending;delete v.failed;v.en=''
+     delete v.pending;delete v.failed;v.en=''
    }else if(v.ru.trim()&&!v.manual)begin(k)
    else {delete v.pending;delete v.failed}
  }else if(locale(k)==='en'){
@@ -243,13 +244,20 @@ function showErrors(){
  locate(find(k),l)
 }
 const debounce=new Map()
+function cancelTranslation(k){
+ clearTimeout(debounce.get(k)?.timer)
+ debounce.delete(k)
+}
 function begin(k){
  const record=values[k],text=record.ru,oldEN=record.en
  delete record.manual;delete record.failed
  record.pending=true
- clearTimeout(debounce.get(k))
- const current=()=>values[k]===record&&record.pending&&record.ru===text&&!record.manual&&record.en===oldEN
- debounce.set(k,setTimeout(async()=>{
+ cancelTranslation(k)
+ const job={}
+ const ownsJob=()=>debounce.get(k)===job
+ const current=()=>ownsJob()&&values[k]===record&&record.pending&&record.ru===text&&!record.manual&&record.en===oldEN
+ debounce.set(k,job)
+ job.timer=setTimeout(async()=>{
    if(!current())return
    let timeout
    try{
@@ -262,12 +270,14 @@ function begin(k){
      record.failed=true
    }finally{
      clearTimeout(timeout)
+     if(!ownsJob())return
+     debounce.delete(k)
      if(values[k]===record&&record.ru===text){
        delete record.pending
        mark(find(k));draft();stats();schedule(0)
      }
    }
- },550))
+ },550)
 }
 function resume(){
  for(const f of fields)if(values[f.key].pending)begin(f.key)
@@ -456,18 +466,21 @@ function draftsMenu(){
 }
 async function historyMenu(){
  const body=modal('История версий')
- body.append(node('p','','Загрузка…'))
- try{versions=await priorVersions()}catch{versions=[]}
- if(!dialog.open||$('#modalName').textContent!=='История версий')return
- body.replaceChildren()
- versions.push({id:'base',date:null})
- body.append(node('p','','Выбранная версия откроется как черновик. Сохранённый сайт останется прежним до публикации.'))
- if(!versions.length)body.append(node('p','hint','Пока есть только исходная версия. После первого сохранения она появится здесь.'))
- for(const item of versions)result(body,'Открыть как черновик',item.date?new Date(item.date).toLocaleString('ru-RU'):'Исходные тексты',async()=>{
+ const intro=node('p','','Загрузка…')
+ body.append(intro)
+ const isOpen=()=>dialog.open&&intro.parentNode===body
+ const versions=await priorVersions().catch(()=>[])
+ if(!isOpen())return
+ intro.textContent='Выбранная версия откроется как черновик. Сохранённый сайт останется прежним до публикации.'
+ let latestRequest=0
+ for(const item of [...versions,{id:'base',date:null}])result(body,'Открыть как черновик',item.date?new Date(item.date).toLocaleString('ru-RU'):'Исходные тексты',async()=>{
+   const request=++latestRequest
+   const isCurrent=()=>isOpen()&&request===latestRequest
    try{
-    const old=await historic(item.id)
-    snapshot('',true);values=old;feedback={};dialog.close();rebind(section);draft();schedule(0)
-   }catch(e){dialog.close();msg(e)}
+     const old=await historic(item.id)
+     if(!isCurrent())return
+     snapshot('',true);values=old;feedback={};rebind(section);draft();schedule(0);dialog.close()
+   }catch(e){if(isCurrent()){dialog.close();msg(e)}}
  })
 }
 function size(){
@@ -603,11 +616,16 @@ function shortcuts(e){
 async function start(){
  try{
   const state=await initialize()
-  fields=state.fields;projects=state.projects;saved=state.values;version=state.revision;versions=state.history
+  fields=state.fields;projects=state.projects;saved=state.values;version=state.revision
   values=structuredClone(saved)
   try{
-    const draft=JSON.parse(localStorage.getItem(storeKey)||'null')
-    if(draft?.version===version){site.validate(draft.values);values=draft.values}
+    const stored=localStorage.getItem(storeKey)
+    const draft=JSON.parse(stored||'null')
+    if(draft&&await site.canResumeDraft(draft.version,version,saved)){
+      site.validate(draft.values);values=draft.values
+      if(draft.version!==version&&localStorage.getItem(storeKey)===stored)
+        localStorage.setItem(storeKey,JSON.stringify({version,values}))
+    }
   }catch{canStore=false}
   $('#sections').onchange=e=>{structure=false;setSection(e.target.value)}
   $('#structure').onclick=openTree;$('#content').onclick=()=>{structure=false;setSection(section)}

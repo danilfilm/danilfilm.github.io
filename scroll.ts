@@ -129,8 +129,9 @@ async function mount(){
  let started:number|null=null,elapsed=0,tick=0
  function timecode(closed:boolean){
   const now=performance.now(),visible=scrollY+innerHeight>top && scrollY<top+run+panel.offsetHeight
-  if(started===null && visible && scrollY>=top-panel.offsetHeight*.28 && !closed)started=now
-  if(started!==null && closed){elapsed+=now-started;started=null}
+  const paused=closed || reduce.matches || document.documentElement.classList.contains('motion-paused')
+  if(started===null && visible && scrollY>=top-panel.offsetHeight*.28 && !paused)started=now
+  if(started!==null && paused){elapsed+=now-started;started=null}
   const ms=elapsed+(started===null?0:now-started)
   clearTimeout(tick)
   if(visible && started!==null && !document.hidden)tick=window.setTimeout(request,Math.max(1,40-ms%40))
@@ -429,26 +430,14 @@ async function mount(){
  })
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')flight=null;wheelAt=-Infinity},{passive:true})
  window.addEventListener('scroll',request,{passive:true})
+ window.addEventListener('motionchange',request)
  window.addEventListener('resize',layout);reduce.addEventListener('change',layout)
  document.addEventListener('visibilitychange',request)
  new MutationObserver(layout).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
  new ResizeObserver(layout).observe(find('#work'))
  layout()
 }
-document.fonts.ready.then(mount).catch(fallback).finally(()=>{
+document.fonts.ready.then(mount).catch(()=>window.dispatchEvent(new Event('processfallback'))).finally(()=>{
  window.dispatchEvent(new Event('processmounted'))
  window.dispatchEvent(new Event('processlayout'))
 })
-
-// Keep the five chapters accessible on machines without WebGL2.
-function fallback(){
- section.classList.remove('ready');section.classList.add('static-slate')
- track.classList.remove('pinned')
- host.querySelector('canvas')?.remove()
- buttons.forEach((b,i)=>b.onclick=()=>{
-  panel.querySelectorAll('.sceneCopy').forEach((a,j)=>a.setAttribute('aria-hidden',String(i!==j)))
-  buttons.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
-  find('#stepNo').textContent=String(i+1).padStart(2,'0')
-  track.style.setProperty('--elapsed',100*i/(buttons.length-1)+'%')
- })
-}
