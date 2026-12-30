@@ -2,16 +2,20 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 
-const find=(sel:string)=>document.querySelector<HTMLElement>(sel)!
-const section=find('#process'), track=find('.sequence'),panel=find('.workflow'),host=find('.slate')
-const buttons=Array.from(panel.querySelectorAll<HTMLButtonElement>('.chapterLinks button'))
-const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const clamp=x=>Math.min(1,Math.max(0,x)), smooth=x=>x*x*(3-2*x)
 const phase=(t,a,b)=>smooth(clamp((t-a)/(b-a)))
-async function mount(){
+
+type Frame={p:number,chapter:number,text:string,width:number,height:number,portrait:boolean}
+const background=typeof document==='undefined'
+function surface(w:number,h:number){
+ if(background)return new OffscreenCanvas(w,h)
+ const c=document.createElement('canvas');c.width=w;c.height=h
+ return c
+}
+async function buildScene(canvas:HTMLCanvasElement|OffscreenCanvas,fonts:FontFaceSet){
  const marker=new FontFace('Caveat','url(marker.ttf)',{weight:'700'})
- document.fonts.add(await marker.load())
- const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
+ fonts.add(await marker.load())
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.1,65)
  const room=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer)
  scene.environment=pmrem.fromScene(room,.023).texture
@@ -28,13 +32,13 @@ async function mount(){
   return mesh(parent,new RoundedBoxGeometry(w,h,d,4,r),m,x,y,z)
  }
  // Neutral anodised frame, silk-screened markings and separate LED window.
- function sheet(w,h){
-  const c=document.createElement('canvas');c.width=w;c.height=h
-  const ctx=c.getContext('2d')!,map=new T.CanvasTexture(c)
+ function sheet(w,h,readback=true){
+  const c=surface(w,h)
+  const ctx=c.getContext('2d',{willReadFrequently:readback})!,map=new T.CanvasTexture(c)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
   return {ctx,map}
  }
- function grain(ctx:CanvasRenderingContext2D){
+ function grain(ctx:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D){
   const data=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)
   let seed=547
   for(let i=0;i<data.data.length;i+=4){
@@ -47,7 +51,7 @@ async function mount(){
  let seed=1273
  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  // Long, fine grain on the painted sticks, dings concentrated on the edges.
- function wear(ctx:CanvasRenderingContext2D,wooden=false){
+ function wear(ctx:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,wooden=false){
   const w=ctx.canvas.width,h=ctx.canvas.height
   ctx.save()
   for(let i=0;i<(wooden?4800:1550);i++){
@@ -121,26 +125,11 @@ async function mount(){
   faceMap.needsUpdate=true
  }
  drawSlate()
- const {ctx:led,map:ledMap}=sheet(1100,148)
+ const {ctx:led,map:ledMap}=sheet(1100,148,false)
+ ledMap.generateMipmaps=false;ledMap.minFilter=T.LinearFilter
  const glass=new T.MeshStandardMaterial({map:ledMap,emissiveMap:ledMap,emissive:0xffffff,emissiveIntensity:.82,roughness:.26,metalness:.28})
  const digits=[63,6,91,79,102,109,125,7,127,111]
- let priorFrame=-1
- // 25 fps, supplied by a monotonic clock. Scroll only gates start and clap.
- let started:number|null=null,elapsed=0,tick=0
- function timecode(closed:boolean){
-  const now=performance.now(),visible=scrollY+innerHeight>top && scrollY<top+run+panel.offsetHeight
-  const paused=closed || reduce.matches || document.documentElement.classList.contains('motion-paused')
-  if(started===null && visible && scrollY>=top-panel.offsetHeight*.28 && !paused)started=now
-  if(started!==null && paused){elapsed+=now-started;started=null}
-  const ms=elapsed+(started===null?0:now-started)
-  clearTimeout(tick)
-  if(visible && started!==null && !document.hidden)tick=window.setTimeout(request,Math.max(1,40-ms%40))
-  const frame=Math.floor(ms/40)
-  if(priorFrame===frame)return false
-  priorFrame=frame
-  const fields=[Math.floor(frame/90000)%24,Math.floor(frame/1500)%60,Math.floor(frame/25)%60,frame%25]
-  const text=fields.map(n=>String(n).padStart(2,'0')).join('')
-  canvas.dataset.timecode=text.match(/../g)!.join(':')
+ function paintDigits(text:string){
   led.fillStyle='#06070a';led.fillRect(0,0,1100,148)
   for(let i=0;i<8;i++){
    led.save();led.translate(47+i*116+Math.floor(i/2)*45,10);led.transform(1,0,-.055,1,7,0)
@@ -154,7 +143,7 @@ async function mount(){
    if(i%2&&i<7){led.fillStyle='#ff372c';for(const y of [33,87])led.fillRect(112,y,13,13)}
    led.restore()
   }
-  ledMap.needsUpdate=true;return true
+  ledMap.needsUpdate=true
  }
  function plane(group,w,h,m,x,y,z){
   return mesh(group,new T.PlaneGeometry(w,h),m,x,y,z)
@@ -242,7 +231,7 @@ async function mount(){
    screw(arm,0,0,.138);screw(rig,-2.79,split-.32,.129);screw(rig,-1.92,split-.32,.129)
   }
   // The rear is an inferred satin-black finish with a restrained studio mark.
-  const rear=document.createElement('canvas');rear.width=1024;rear.height=868
+  const rear=surface(1024,868)
   const rc=rear.getContext('2d')!;rc.fillStyle='#141416';rc.fillRect(0,0,1024,868)
   rc.fillStyle='#e2e8ee';rc.font='100px Anton, sans-serif';rc.textAlign='center';rc.fillText('DANIL FILM',512,464)
   const rearMap=new T.CanvasTexture(rear);rearMap.colorSpace=T.SRGBColorSpace
@@ -257,16 +246,6 @@ async function mount(){
   return {rig,arm,rearScene}
  }
  const {rig,arm,rearScene}=createClapperModel();scene.add(rig)
- const canvas=renderer.domElement;canvas.role='img';canvas.setAttribute('aria-label','DANIL FILM')
- host.prepend(canvas);section.classList.add('ready')
- let current=-1,frame=0,last=NaN,top=0,run=0,previousTime=0
- function select(i){
-  if(current===i)return
-  current=i;rearScene(i)
-  panel.querySelectorAll('.sceneCopy').forEach((a,j)=>a.setAttribute('aria-hidden',String(i!==j)))
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
-  find('#stepNo').textContent=String(i+1).padStart(2,'0')
- }
  // Camera marks: progress, azimuth, elevation, distance, film offset,
  // focus on the slate, roll, batten angle, key-light position and power.
  const marks=[
@@ -300,18 +279,21 @@ async function mount(){
    return v+(b[j]-v)*smooth(u)+u*(1-u)*(b[0]-a[0])*((1-u)*slope(k)-u*slope(k+1))
   })
  }
- const wall=find('.typewall')
  const focal=new T.Vector3(),offset=new T.Vector3()
  const strip=new T.PointLight(0xdce9ff,12,16,2)
  scene.add(strip)
- function pose(p:number){
+ if(background)await renderer.compileAsync(scene,camera)
+ let priorText='',priorChapter=-1
+ return ({p,chapter,text,width,height,portrait}:Frame)=>{
+  if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
+  camera.aspect=width/height
+  if(text!==priorText){paintDigits(text);priorText=text}
+  if(chapter!==priorChapter){rearScene(chapter);priorChapter=chapter}
   const t=clamp(p),[,az,el,dist,cx,cy,fx,fy,roll,opening,lx,power]=sample(p)
-  const portrait=innerWidth<=700||camera.aspect<=1
   const wide=Math.max(1,camera.aspect/1.72)
   const intro=1-phase(p,.105,.203),outro=phase(p,.817,.902)
   const hero=intro+outro
   const radius=portrait?dist*Math.max(1.25,.73/camera.aspect)*(1+.45*(1-hero)):dist*(1+.1*hero)/Math.min(wide,1.08)
-  timecode(current===4)
   rig.rotation.z=roll;arm.rotation.z=opening
   focal.set(fx,fy,0).applyEuler(rig.rotation)
   offset.setFromSphericalCoords(radius,Math.PI/2-el,az)
@@ -326,26 +308,133 @@ async function mount(){
   strip.intensity=4+29*(phase(t,.58,.7)-phase(t,.7,.82))
   edge.position.set(6*Math.cos(t*6.28),3,-2)
   edge.intensity=2.7+3*Math.sin(t*Math.PI)**2
+  renderer.render(scene,camera)
+ }
+}
+
+// The worker and page share the same versioned bundle. Never queue old camera
+// positions behind a slow GPU. Only the most recent frame waits for the worker.
+async function makeRenderer(canvas:HTMLCanvasElement,url:string,onFailure:()=>void){
+ if(!url||!window.Worker||!canvas.transferControlToOffscreen)return buildScene(canvas,document.fonts)
+ const faces=Array.from(document.querySelectorAll('style')).flatMap(style=>Array.from(style.sheet?.cssRules||[]))
+  .filter((rule):rule is CSSFontFaceRule=>rule instanceof CSSFontFaceRule)
+  .map(({style})=>({family:style.fontFamily,src:style.getPropertyValue('src'),weight:style.fontWeight,unicodeRange:style.getPropertyValue('unicode-range')}))
+  .filter(face=>['Manrope','Anton'].includes(face.family))
+ let worker:Worker
+ try{worker=new Worker(url)}catch{return buildScene(canvas,document.fonts)}
+ let busy=false,pending:Frame|null=null
+ function submit(state:Frame){
+  if(busy){pending=state;return}
+  busy=true;worker.postMessage(state)
+ }
+ await new Promise<void>((resolve,reject)=>{
+  let ready=false
+  function fail(){
+   worker.terminate()
+   if(ready)onFailure()
+   else reject()
+  }
+  worker.onerror=e=>{e.preventDefault();fail()}
+  worker.onmessage=({data})=>{
+   if(data==='failed'){fail();return}
+   if(data==='ready'){ready=true;resolve();return}
+   busy=false
+   if(pending){const next=pending;pending=null;submit(next)}
+  }
+  try{
+   const target=canvas.transferControlToOffscreen()
+   worker.postMessage({target,faces},[target])
+  }catch{fail()}
+ })
+ return submit
+}
+if(background){
+ self.onmessage=async({data:{target,faces}})=>{
+  try{
+   const fonts=(self as unknown as {fonts:FontFaceSet}).fonts
+   await Promise.all(faces.map(async({family,src,weight,unicodeRange})=>{
+    fonts.add(await new FontFace(family,src,{weight,unicodeRange:unicodeRange||'U+0-10FFFF'}).load())
+   }))
+   const draw=await buildScene(target,fonts)
+   self.onmessage=({data})=>{draw(data);self.postMessage('drawn')}
+   self.postMessage('ready')
+  }catch{self.postMessage('failed')}
+ }
+}else{
+ const url=(document.currentScript as HTMLScriptElement)?.src
+ document.fonts.ready.then(()=>mount(url)).catch(()=>window.dispatchEvent(new Event('processfallback'))).finally(()=>{
+  window.dispatchEvent(new Event('processmounted'))
+ })
+}
+
+async function mount(url:string){
+ const find=(sel:string)=>document.querySelector<HTMLElement>(sel)!
+ const section=find('#process'),track=find('.sequence'),panel=find('.workflow'),host=find('.slate')
+ const wall=find('.typewall'),copy=panel.querySelectorAll('.sceneCopy')
+ const buttons=Array.from(panel.querySelectorAll<HTMLButtonElement>('.chapterLinks button'))
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+ const canvas=document.createElement('canvas')
+ canvas.role='img';canvas.setAttribute('aria-label','DANIL FILM')
+ const events=new AbortController(),{signal}=events
+ const language=new MutationObserver(layout),size=new ResizeObserver(layout)
+ const draw=await makeRenderer(canvas,url,()=>{
+  events.abort();language.disconnect();size.disconnect()
+  clearTimeout(tick);cancelAnimationFrame(frame)
+  window.dispatchEvent(new Event('processfallback'))
+ })
+ host.prepend(canvas);section.classList.add('ready')
+ let current=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+ let frame=0,last=NaN,top=0,run=0,previousTime=0
+ let width=0,height=0,portrait=false,panelHeight=0
+ function select(i:number){
+  if(current===i)return
+  current=i
+  copy.forEach((a,j)=>a.setAttribute('aria-hidden',String(i!==j)))
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+  find('#stepNo').textContent=String(i+1).padStart(2,'0')
+ }
+ // 25 fps while the slate is visible. No timer or texture updates offscreen.
+ let started:number|null=null,elapsed=0,tick=0,priorFrame=-1,text=''
+ function timecode(now:number,paused:boolean,pastStart:boolean){
+  if(started===null && pastStart && !paused)started=now
+  if(started!==null && paused){elapsed+=now-started;started=null}
+  const ms=elapsed+(started===null?0:now-started)
+  if(started!==null)tick=window.setTimeout(request,Math.max(1,40-ms%40))
+  const n=Math.floor(ms/40)
+  if(priorFrame===n)return false
+  priorFrame=n
+  const fields=[Math.floor(n/90000)%24,Math.floor(n/1500)%60,Math.floor(n/25)%60,n%25]
+  text=fields.map(n=>String(n).padStart(2,'0')).join('')
+  canvas.dataset.timecode=text.match(/../g)!.join(':')
+  return true
+ }
+ function pose(p:number){
+  const t=clamp(p),hero=1-phase(p,.105,.203)+phase(p,.817,.902)
   wall.style.opacity=String(hero*phase(p,-.22,0))
   wall.style.transform='translateY(-50%) scale('+(1+.32*(1-hero))+',.88)'
   canvas.style.opacity=String(phase(p,-.31,-.03)*(1-phase(p,1.02,1.23)))
   buttons.forEach((b,i)=>b.style.setProperty('--fill',String(clamp(t*5-i))))
-  const focus=phase(t,.168,.248)-phase(t,.355,.409)+phase(t,.421,.463)-phase(t,.551,.613)+phase(t,.621,.665)-phase(t,.759,.816)
-  const readable=intro+focus+(t>=.966?1:0)
-  find('.script').style.opacity=String(clamp(readable))
-  renderer.render(scene,camera)
  }
- const stops=[0,.29,.51,.715,1]
+ const stops=buttons.map(b=>Number(b.dataset.stop))
  let flight:null|{start:number,from:number,to:number,duration:number}=null
  function go(i:number){
   const to=stops[i]
-  if(!run){select(i);pose(to);return}
+  if(!run){select(i);request();return}
   const from=(scrollY-top)/run
   flight={start:performance.now(),from,to,duration:Math.min(1450,560+Math.abs(to-from)*1250+(i===4?110:0))}
   request()
  }
+ function visible(){return scrollY+innerHeight>top&&scrollY<top+run+panelHeight}
+ function suspend(now:number){
+  clearTimeout(tick);cancelAnimationFrame(frame);frame=0
+  if(started!==null){elapsed+=now-started;started=null}
+  last=NaN;previousTime=0
+ }
  function render(now:number){
   frame=0
+  if(document.hidden||(!flight&&!visible())){suspend(now);return}
+  clearTimeout(tick)
+  const pastStart=scrollY>=top-panelHeight*.28
   let p=run?(scrollY-top)/run:stops[Math.max(0,current)]
   const moving=flight && run
   if(flight && run){
@@ -364,80 +453,43 @@ async function mount(){
   let t=damp?target+(last-target)*Math.exp(-dt/54):target
   if(Math.abs(target-t)<.00015)t=target
   const prior=current
-  if(run||current<0)select(t>=.966?4:Math.min(3,Math.floor(clamp(t)*5)))
-  if(t!==last || current!==prior){pose(t);last=t}
-  else if(timecode(current===4))renderer.render(scene,camera)
+  if(run||current<0)select(t>=.83?4:Math.min(3,Math.floor(clamp(t)*5)))
+  const changed=t!==last || current!==prior
+  if(changed){pose(t);last=t}
+  const paused=t>=.966 || reduce.matches || document.documentElement.classList.contains('motion-paused')
+  if(timecode(now,paused,pastStart)||changed)draw({p:t,chapter:current,text,width,height,portrait})
   previousTime=0
   if(t!==target){previousTime=now;request()}
  }
  function request(){if(!frame)frame=requestAnimationFrame(render)}
  function layout(){
-  if(reduce.matches)flight=null
   track.classList.toggle('pinned',!reduce.matches)
-  const h=panel.offsetHeight
+  const h=panelHeight=panel.offsetHeight
   if(h>innerHeight+2)track.classList.remove('pinned')
   const pin=0
   run=track.classList.contains('pinned')?Math.round(innerHeight*3.35):0
+  if(!run)flight=null
   track.style.setProperty('--panel',h+'px');track.style.setProperty('--pin',pin+'px');track.style.setProperty('--travel',run+'px')
   top=track.getBoundingClientRect().top+scrollY-pin
-  const w=host.clientWidth,height=host.clientHeight
-  camera.aspect=w/height;camera.position.z=19.35/Math.min(1,camera.aspect);camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(2,Math.max(1,devicePixelRatio),1920/w));renderer.setSize(w,height,false)
+  const w=host.clientWidth,ratio=Math.min(2,Math.max(1,devicePixelRatio),1920/w)
+  width=Math.round(w*ratio);height=Math.round(host.clientHeight*ratio)
+  portrait=innerWidth<=700||width<=height
   last=NaN;request()
   window.dispatchEvent(new Event('processlayout'))
  }
  buttons.forEach((b,i)=>b.onclick=()=>go(i))
- // A gesture belongs to the pinned scene only until its first/last stop.
- function destination(dir:number,reach:number){
-  const y=scrollY-top
-  if(y < -1)return dir>0 && -y<=reach?0:-1
-  if(y > run+1)return dir<0 && y-run<=reach?4:-1
-  if(dir>0)return stops.findIndex(t=>t*run>y+1)
-  return stops.findLastIndex(t=>t*run<y-1)
- }
- let wheelAt=-Infinity, wheelDir=0
- window.addEventListener('wheel',e=>{
-  if(!run || e.defaultPrevented || !e.cancelable || e.ctrlKey || e.shiftKey ||
-     !e.deltaY || Math.abs(e.deltaX)>Math.abs(e.deltaY) || document.querySelector('dialog[open]'))return
-  const dir=Math.sign(e.deltaY), now=performance.now()
-  const tail=dir===wheelDir && now-wheelAt<155
-  const dy=Math.abs(e.deltaY)*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1)
-  const next=destination(dir,dy)
-  if(!flight && !tail && next<0)return
-  e.preventDefault()
-  wheelAt=now;wheelDir=dir
-  if(!flight && !tail && next>=0)go(next)
- },{passive:false})
- // Keep pinch zoom and native scrolling outside the pinned interval.
- let touch:Touch|null=null,consumed=false
- panel.addEventListener('touchstart',e=>{
-  touch=e.touches.length===1?e.touches[0]:null;consumed=false
- },{passive:true})
- panel.addEventListener('touchmove',e=>{
-  if(!run || !touch || e.touches.length!==1 || !e.cancelable)return
-  const dy=touch.clientY-e.touches[0].clientY
-  if(consumed){e.preventDefault();return}
-  if(Math.abs(dy)<5 || Math.abs(dy)<Math.abs(touch.clientX-e.touches[0].clientX))return
-  const next=destination(Math.sign(dy),0)
-  if(!flight && next<0)return
-  e.preventDefault()
-  if(Math.abs(dy)<16)return
-  consumed=true
-  if(!flight)go(next)
- },{passive:false})
+ // Scroll stays native. Only a chapter button starts a scripted flight.
+ function cancelFlight(){flight=null}
+ window.addEventListener('wheel',cancelFlight,{passive:true,signal})
  window.addEventListener('keydown',e=>{
   if(['Escape','Home','End','PageDown','PageUp','ArrowDown','ArrowUp',' '].includes(e.key))flight=null
- })
- window.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')flight=null;wheelAt=-Infinity},{passive:true})
- window.addEventListener('scroll',request,{passive:true})
- window.addEventListener('motionchange',request)
- window.addEventListener('resize',layout);reduce.addEventListener('change',layout)
- document.addEventListener('visibilitychange',request)
- new MutationObserver(layout).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
- new ResizeObserver(layout).observe(find('#work'))
+ },{signal})
+ window.addEventListener('pointerdown',cancelFlight,{passive:true,signal})
+ window.addEventListener('scroll',()=>{if(Number.isFinite(last)||visible())request()},{passive:true,signal})
+ window.addEventListener('motionchange',request,{signal})
+ window.addEventListener('resize',layout,{signal});reduce.addEventListener('change',layout,{signal})
+ document.addEventListener('visibilitychange',()=>document.hidden?suspend(performance.now()):request(),{signal})
+ language.observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+ size.observe(find('#work'))
  layout()
 }
-document.fonts.ready.then(mount).catch(()=>window.dispatchEvent(new Event('processfallback'))).finally(()=>{
- window.dispatchEvent(new Event('processmounted'))
- window.dispatchEvent(new Event('processlayout'))
-})

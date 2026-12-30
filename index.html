@@ -314,7 +314,7 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
  .scrub{height:44px;bottom:0}
  .scrub button:before{top:auto;bottom:1.56vw}
 }
-</style><link rel="stylesheet" href="scroll.css?v=prop5"></head>
+</style><link rel="stylesheet" href="scroll.css?v=6c74890991"></head>
 <body>
 <a href="#work" class="skip"><span class="en">Skip to work</span><span class="ru">К работам</span></a>
 <main>
@@ -1155,19 +1155,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      const p=phase?phase(distance):distance;
      const on=!!(tip && cursor && p>0);
      if(last===p && active===on)return;
+     // Read SVG geometry before invalidating this frame's styles.
+     if(on){
+       const pos=p*len;
+       const pt=path.getPointAtLength(pos),prev=path.getPointAtLength(Math.max(0,pos-(mini?2:4)));
+       const a=Math.atan2(pt.y-prev.y,pt.x-prev.x)*180/Math.PI;
+       tip.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+a+')');
+     }
      if(p!==last){
        path.style.strokeDashoffset=String(normalized*(1-p));
        path.style.visibility=p?'visible':'hidden';
      }
-     if(tip){
-       if(active!==on)tip.style.visibility=on?'visible':'hidden';
-       if(on){
-         const pos=p*len;
-         const pt=path.getPointAtLength(pos),prev=path.getPointAtLength(Math.max(0,pos-(mini?2:4)));
-         const a=Math.atan2(pt.y-prev.y,pt.x-prev.x)*180/Math.PI;
-         tip.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+a+')');
-       }
-     }
+     if(active!==on)tip.style.visibility=on?'visible':'hidden';
      active=on;last=p;
    };
    return draw;
@@ -1507,6 +1506,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    window.removeEventListener('resize',reserve);
    reduced.removeEventListener('change',reserve);
  }
+ // Keep chapter controls usable while the renderer loads and in static mode.
+ function bindChapters(){
+   const stops=[0,.29,.51,.715,1];
+   const chapters=Array.from(panel.querySelectorAll('.chapterLinks button'));
+   const copy=Array.from(panel.querySelectorAll('.sceneCopy'));
+   const step=panel.querySelector('#stepNo');
+   chapters.forEach((button,index)=>{
+     button.dataset.stop=stops[index];
+     button.onclick=()=>{
+       if(scene.classList.contains('pinned')){
+         const travel=parseFloat(scene.style.getPropertyValue('--travel'));
+         window.scrollTo({top:scene.getBoundingClientRect().top+scrollY+travel*stops[index],behavior:'instant'});
+       }
+       chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
+       copy.forEach((item,i)=>item.setAttribute('aria-hidden',String(i!==index)));
+       step.textContent=String(index+1).padStart(2,'0');
+     };
+   });
+ }
  function useStaticChapters(){
    detach();
    scene.classList.remove('pinned');
@@ -1514,16 +1532,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    section.classList.remove('ready');
    section.classList.add('static-slate');
    panel.querySelector('.slate canvas')?.remove();
-   const chapters=Array.from(panel.querySelectorAll('.chapterLinks button'));
-   const copy=Array.from(panel.querySelectorAll('.sceneCopy'));
-   const step=panel.querySelector('#stepNo');
-   chapters.forEach((button,index)=>button.onclick=()=>{
-     chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
-     copy.forEach((item,i)=>item.setAttribute('aria-hidden',String(i!==index)));
-     step.textContent=String(index+1).padStart(2,'0');
-   });
+   bindChapters();
    window.dispatchEvent(new Event('processlayout'));
  }
+ bindChapters();
  reserve();
  window.addEventListener('resize',reserve);
  reduced.addEventListener('change',reserve);
@@ -1533,13 +1545,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    observer?.disconnect();
    scene.classList.add('loading');
    const script=document.createElement('script');
-   script.src='scroll.js?v=8c73f672a6';
+   script.src='scroll.js?v=21aace7d2f';
    script.onerror=useStaticChapters;
    document.body.append(script);
  }
  const observer='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting))load();
- },{rootMargin:'280px 0px'}) : null;
+ },{rootMargin:Math.max(480,innerHeight)+'px 0px'}) : null;
  if(!observer || location.hash==='#process')load();
  else observer.observe(scene);
 })();
