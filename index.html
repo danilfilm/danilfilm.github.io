@@ -314,7 +314,7 @@ footer{padding-top:5vw}footer .thread{display:none}.ticker{font-size:7vw}.links{
  .scrub{height:44px;bottom:0}
  .scrub button:before{top:auto;bottom:1.56vw}
 }
-</style><link rel="stylesheet" href="scroll.css?v=6c74890991"></head>
+</style><link rel="stylesheet" href="scroll.css?v=81216d5a15"></head>
 <body>
 <a href="#work" class="skip"><span class="en">Skip to work</span><span class="ru">К работам</span></a>
 <main>
@@ -1514,6 +1514,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    const step=panel.querySelector('#stepNo');
    chapters.forEach((button,index)=>{
      button.dataset.stop=stops[index];
+     button.style.removeProperty('--fill');
      button.onclick=()=>{
        if(scene.classList.contains('pinned')){
          const travel=parseFloat(scene.style.getPropertyValue('--travel'));
@@ -1527,12 +1528,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  }
  function useStaticChapters(){
    detach();
+   const before=panel.getBoundingClientRect().top;
    scene.classList.remove('pinned');
    const section=scene.closest('#process');
    section.classList.remove('ready');
    section.classList.add('static-slate');
    panel.querySelector('.slate canvas')?.remove();
+   const wall=panel.querySelector('.typewall');
+   wall.style.opacity=wall.style.transform='';
    bindChapters();
+   // Preserve the viewport even when scroll anchoring already adjusted it.
+   const shift=panel.getBoundingClientRect().top-before;
+   if(Math.abs(shift)>1)window.scrollBy({top:shift,behavior:'instant'});
    window.dispatchEvent(new Event('processlayout'));
  }
  bindChapters();
